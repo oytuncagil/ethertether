@@ -118,6 +118,7 @@ Aşama 3 ekranları: ana ekran, profiller, günlük, ayarlar, hakkında, tanıt�
     <string name="log_filter_problems">Uyarılar ve hatalar</string>
     <string name="log_search">Ara</string>
     <string name="log_export">Dışa aktar</string>
+    <string name="log_export_failed">Günlük dosyası yazılamadı.</string>
     <string name="log_copy">Kopyala</string>
     <string name="log_clear">Temizle</string>
     <string name="log_clear_title">Günlük temizlensin mi?</string>

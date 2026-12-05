@@ -118,6 +118,7 @@ Screens: home, profiles, log, settings, about, onboarding, notification, tile, w
     <string name="log_filter_problems">Warnings and errors</string>
     <string name="log_search">Search</string>
     <string name="log_export">Export</string>
+    <string name="log_export_failed">The log file could not be written.</string>
     <string name="log_copy">Copy</string>
     <string name="log_clear">Clear</string>
     <string name="log_clear_title">Clear the log?</string>
