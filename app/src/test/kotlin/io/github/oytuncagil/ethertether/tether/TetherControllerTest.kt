@@ -7,9 +7,12 @@ import io.github.oytuncagil.ethertether.backend.EngineReadiness
 import io.github.oytuncagil.ethertether.backend.EngineUnavailable
 import io.github.oytuncagil.ethertether.backend.UnavailableReason
 import io.github.oytuncagil.ethertether.data.EventLog
+import io.github.oytuncagil.ethertether.data.LogLevel
 import io.github.oytuncagil.ethertether.data.Settings
 import io.github.oytuncagil.ethertether.engine.FailureReason
 import io.github.oytuncagil.ethertether.engine.Outcome
+import io.github.oytuncagil.ethertether.model.Ipv4Address
+import io.github.oytuncagil.ethertether.model.Ipv4Subnet
 import io.github.oytuncagil.ethertether.testing.FakeEngine
 import io.github.oytuncagil.ethertether.testing.FakeProfiles
 import io.github.oytuncagil.ethertether.testing.FakeSettings
@@ -40,17 +43,20 @@ class TetherControllerTest {
     private val alerts = mutableListOf<WatchdogEvent>()
 
     private var settingsStore = FakeSettings()
+    private val log = EventLog(file = null) { 0L }
+    private var phoneNetworks = emptyList<Ipv4Subnet>()
 
     private fun TestScope.controller(settings: Settings = Settings(loaded = true)) = TetherController(
         engine = engine,
         readinessCheck = { readiness },
         profiles = profiles,
         settings = FakeSettings(settings).also { settingsStore = it },
-        log = EventLog(file = null) { 0L },
+        log = log,
         foreground = { foregroundStarts++ },
         alerts = { event, _ -> alerts += event },
         scope = backgroundScope,
         restoreWaitMs = 1_000,
+        phoneNetworks = { phoneNetworks },
     )
 
     @Test
@@ -64,6 +70,27 @@ class TetherControllerTest {
         assertEquals("169.254.0.42", engine.started.single().phoneAddress)
         assertEquals(1, foregroundStarts)
         assertTrue(engine.watching)
+    }
+
+    @Test
+    fun anAddressRangeThePhoneUsesIsLoggedButStillStarted() = runTest {
+        // The car preset is 169.254.0.42/16; a link-local network on Wi-Fi overlaps it.
+        phoneNetworks = listOf(Ipv4Subnet.of(Ipv4Address.parse("169.254.10.1")!!, 16))
+        val controller = controller()
+        controller.start()
+        runCurrent()
+        assertTrue(controller.state.value.serving)
+        assertTrue(log.entries.value.any { it.level == LogLevel.WARNING && "overlaps a network the phone uses" in it.message })
+    }
+
+    @Test
+    fun noOverlapWarningForASeparateRange() = runTest {
+        phoneNetworks = listOf(Ipv4Subnet.of(Ipv4Address.parse("192.168.1.20")!!, 24))
+        val controller = controller()
+        controller.start()
+        runCurrent()
+        assertTrue(controller.state.value.serving)
+        assertFalse(log.entries.value.any { "overlaps" in it.message })
     }
 
     @Test

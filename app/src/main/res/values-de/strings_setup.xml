@@ -48,7 +48,13 @@ Geführte Shizuku-Einrichtung und die Meldungen zur Bereitschaft von Shizuku.
     <string name="setup_grant_body">Kehren Sie hierher zurück und tippen Sie auf Zugriff erlauben. Shizuku fragt Sie, ob Sie EtherTether erlauben möchten.</string>
     <string name="setup_reboot_title">Nach jedem Neustart</string>
     <string name="setup_reboot_body">Shizuku wird beendet, wenn das Telefon neu startet. Öffnen Sie Shizuku und tippen Sie erneut auf Starten. Ein erneutes Koppeln ist nicht nötig.</string>
-    <string name="setup_no_browser">Keine App kann die Seite öffnen. Die Adresse lautet shizuku.rikka.app/download.</string>
     <string name="setup_no_settings">Die Entwickleroptionen konnten nicht geöffnet werden. Öffnen Sie sie über Einstellungen, System.</string>
+    <string name="launch_no_browser">Keine App kann die Seite öffnen. Die Adresse lautet %1$s.</string>
+    <string name="launch_no_shizuku">Shizuku konnte nicht geöffnet werden. Öffnen Sie es über die App-Liste.</string>
+    <string name="launch_no_app_settings">Die Einstellungsseite der App konnte nicht geöffnet werden. Öffnen Sie sie über Einstellungen, Apps, EtherTether.</string>
+    <string name="launch_no_tether_settings">Die Tethering-Einstellungen konnten nicht geöffnet werden. Die meisten Telefone haben sie in den Einstellungen unter Netzwerk oder Verbindungen.</string>
+    <string name="launch_no_unused_settings">Die Einstellung für nicht verwendete Apps konnte nicht geöffnet werden. Öffnen Sie sie über Einstellungen, Apps, EtherTether.</string>
+    <string name="launch_no_notification_settings">Die Benachrichtigungseinstellungen konnten nicht geöffnet werden. Öffnen Sie sie über Einstellungen, Apps, EtherTether, Benachrichtigungen.</string>
+    <string name="launch_no_share">Keine App kann das Protokoll empfangen. Verwenden Sie stattdessen Kopieren.</string>
     <string name="action_back">Zurück</string>
 </resources>

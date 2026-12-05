@@ -14,8 +14,10 @@ import io.github.oytuncagil.ethertether.data.SettingsStore
 import io.github.oytuncagil.ethertether.engine.EngineReport
 import io.github.oytuncagil.ethertether.engine.EngineStatus
 import io.github.oytuncagil.ethertether.engine.Outcome
+import io.github.oytuncagil.ethertether.model.Ipv4Subnet
 import io.github.oytuncagil.ethertether.model.Profile
 import io.github.oytuncagil.ethertether.model.ValidationResult
+import io.github.oytuncagil.ethertether.model.ValidationWarning
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -64,6 +66,7 @@ class TetherController(
     private val scope: CoroutineScope,
     private val rearmDelaysMs: List<Long> = listOf(2_000, 4_000, 8_000),
     private val restoreWaitMs: Long = 10_000,
+    private val phoneNetworks: () -> List<Ipv4Subnet> = { emptyList() },
 ) {
     private val mutableState = MutableStateFlow(TetherState())
     private val mutex = Mutex()
@@ -188,9 +191,14 @@ class TetherController(
             log.warn(TAG, "$reason: Shizuku not ready (${state.value.readiness})")
             return false
         }
-        if (profile.validate() !is ValidationResult.Valid) {
+        val validation = profile.validate(phoneNetworks())
+        if (validation !is ValidationResult.Valid) {
             log.warn(TAG, "$reason: profile ${profile.id} is not valid")
             return false
+        }
+        if (ValidationWarning.OVERLAPS_PHONE_NETWORK in validation.warnings) {
+            // Only a warning: the user may mean it, for example on purpose in an isolated lab.
+            log.warn(TAG, "$reason ${profile.id}: the address range overlaps a network the phone uses; devices there may become unreachable")
         }
         foreground.ensureRunning()
         mutableState.update { it.copy(operation = Operation.STARTING, event = null, profileId = profile.id) }
