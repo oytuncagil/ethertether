@@ -7,6 +7,7 @@ import io.github.oytuncagil.ethertether.backend.EngineReadiness
 import io.github.oytuncagil.ethertether.backend.EngineUnavailable
 import io.github.oytuncagil.ethertether.engine.EngineReport
 import io.github.oytuncagil.ethertether.engine.EngineStatus
+import io.github.oytuncagil.ethertether.engine.ServingScope
 
 /** What EtherTether is doing right now. */
 enum class Operation { STARTING, STOPPING }
@@ -24,6 +25,9 @@ enum class WatchdogEvent {
 
     /** Start after restart gave up: Shizuku did not run within the wait after the phone started. */
     SHIZUKU_NOT_STARTED,
+
+    /** Android's broadcast showed Ethernet tethering ending while Shizuku was away. */
+    STOPPED_WITHOUT_SHIZUKU,
 }
 
 /**
@@ -43,6 +47,8 @@ enum class WatchdogEvent {
  * @property resumeProfileId the profile that was armed when Shizuku stopped; it is watched or armed
  *   again when Shizuku runs again, unless the user starts or stops before that
  * @property waitingForShizuku true while start after restart waits for Shizuku
+ * @property systemServing while [statusUnknown]: the Ethernet interface and scope that Android's
+ *   own broadcast reports serving (read without Shizuku), or null when it reports none
  */
 data class TetherState(
     val readiness: EngineReadiness? = null,
@@ -57,6 +63,7 @@ data class TetherState(
     val statusUnknown: Boolean = false,
     val resumeProfileId: String? = null,
     val waitingForShizuku: Boolean = false,
+    val systemServing: Pair<String, ServingScope>? = null,
 ) {
     /** True when Android reports Ethernet tethering as serving. */
     val serving: Boolean get() = status?.serving != null

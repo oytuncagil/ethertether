@@ -23,6 +23,7 @@ import io.github.oytuncagil.ethertether.data.SettingsStore
 import io.github.oytuncagil.ethertether.data.phoneNetworks
 import io.github.oytuncagil.ethertether.tether.AdapterChanges
 import io.github.oytuncagil.ethertether.tether.Notifications
+import io.github.oytuncagil.ethertether.tether.SystemTethering
 import io.github.oytuncagil.ethertether.tether.TetherController
 import io.github.oytuncagil.ethertether.tether.TetherService
 import io.github.oytuncagil.ethertether.tether.TetherTileService
@@ -114,6 +115,7 @@ class EtherTetherApplication : Application() {
         watchShizuku()
         updateSurfaces()
         AdapterChanges(appScope, log) { controller.refreshAdapter() }.register(this)
+        SystemTethering.register(this, controller::onSystemTethering)
         log.info("app", "started ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
     }
 

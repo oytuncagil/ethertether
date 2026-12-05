@@ -144,6 +144,22 @@ class HomePresentationTest {
     }
 
     @Test
+    fun withoutShizukuAndroidsOwnReportShowsWhatServes() {
+        val away = TetherState(readiness = EngineReadiness.ShizukuNotRunning, statusUnknown = true, systemServing = "eth0" to ServingScope.LOCAL)
+        assertEquals(R.string.home_state_on, statusTitle(away))
+        assertEquals(UiText(R.string.home_unknown_serving), homeMessage(away)?.message?.title)
+        assertEquals(HomeAction.TETHER_SETTINGS, homeMessage(away)?.secondary)
+        assertTrue(statusLines(away, null).contains(UiText(R.string.home_line_interface, listOf("eth0", UiText(R.string.scope_local)))))
+    }
+
+    @Test
+    fun tetheringThatEndedWithoutShizukuOffersStart() {
+        val message = homeMessage(ready.copy(event = WatchdogEvent.STOPPED_WITHOUT_SHIZUKU, status = idleStatus()))
+        assertEquals(UiText(R.string.alert_stopped_outside), message?.message?.title)
+        assertEquals(UiText(R.string.event_stopped_without_shizuku_next), message?.message?.next)
+    }
+
+    @Test
     fun whenTheRemovedAdapterIsBackStartIsOffered() {
         val back = homeMessage(ready.copy(event = WatchdogEvent.ADAPTER_REMOVED, status = idleStatus()))
         assertEquals(UiText(R.string.home_adapter_back), back?.message?.title)

@@ -11,6 +11,7 @@ import io.github.oytuncagil.ethertether.data.LogLevel
 import io.github.oytuncagil.ethertether.data.Settings
 import io.github.oytuncagil.ethertether.engine.FailureReason
 import io.github.oytuncagil.ethertether.engine.Outcome
+import io.github.oytuncagil.ethertether.engine.ServingScope
 import io.github.oytuncagil.ethertether.model.Ipv4Address
 import io.github.oytuncagil.ethertether.model.Ipv4Subnet
 import io.github.oytuncagil.ethertether.testing.FakeEngine
@@ -383,6 +384,63 @@ class TetherControllerTest {
         controller.stop()
         assertTrue(controller.state.value.statusUnknown)
         assertNull(controller.state.value.operation)
+    }
+
+    @Test
+    fun withoutShizukuAndroidsBroadcastStillShowsServing() = runTest {
+        val controller = controller()
+        controller.onSystemTethering(SystemTethering(localOnly = listOf("eth0"), sdkInt = 36))
+        controller.start()
+        runCurrent()
+        assertNull("only used while Shizuku is away", controller.state.value.systemServing)
+        readiness = EngineReadiness.ShizukuNotRunning
+        controller.onShizukuLost()
+        assertEquals("eth0" to ServingScope.LOCAL, controller.state.value.systemServing)
+        assertTrue(controller.state.value.statusUnknown)
+        readiness = EngineReadiness.Ready
+        controller.refreshStatus()
+        assertNull("the engine's status replaces it", controller.state.value.systemServing)
+    }
+
+    @Test
+    fun tetheringThatEndsWhileShizukuIsAwayIsReported() = runTest {
+        val controller = controller()
+        controller.onSystemTethering(SystemTethering(localOnly = listOf("eth0"), sdkInt = 36))
+        controller.start()
+        runCurrent()
+        readiness = EngineReadiness.ShizukuNotRunning
+        controller.onShizukuLost()
+        controller.onSystemTethering(SystemTethering(sdkInt = 36))
+        assertNull(controller.state.value.systemServing)
+        assertEquals(WatchdogEvent.STOPPED_WITHOUT_SHIZUKU, controller.state.value.event)
+        assertEquals(listOf(WatchdogEvent.STOPPED_WITHOUT_SHIZUKU), alerts)
+        assertEquals("still armed again when Shizuku comes back", "preset-car", controller.state.value.resumeProfileId)
+    }
+
+    @Test
+    fun aRequestThatStartsServingWhileShizukuIsAwayIsShown() = runTest {
+        engine.adapterPresent = false
+        val controller = controller()
+        controller.start()
+        runCurrent()
+        readiness = EngineReadiness.ShizukuNotRunning
+        controller.onShizukuLost()
+        assertNull(controller.state.value.systemServing)
+        // The adapter is plugged in: Android serves the pending request without Shizuku.
+        controller.onSystemTethering(SystemTethering(tethered = listOf("eth1"), sdkInt = 36))
+        assertEquals("eth1" to ServingScope.GLOBAL, controller.state.value.systemServing)
+        assertTrue(alerts.isEmpty())
+    }
+
+    @Test
+    fun androidsBroadcastIsIgnoredWhileShizukuRuns() = runTest {
+        val controller = controller()
+        controller.start()
+        runCurrent()
+        controller.onSystemTethering(SystemTethering(sdkInt = 36))
+        assertNull(controller.state.value.systemServing)
+        assertNull(controller.state.value.event)
+        assertTrue(controller.state.value.serving)
     }
 
     @Test

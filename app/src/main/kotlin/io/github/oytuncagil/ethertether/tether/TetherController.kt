@@ -84,6 +84,14 @@ class TetherController(
     /** Completes once the profile armed before the app ended was restored, or found nothing to restore. */
     private val restoreDone = CompletableDeferred<Unit>()
 
+    /** Android's latest broadcast of the tethered interfaces, read while Shizuku is away. */
+    @Volatile
+    private var system: SystemTethering? = null
+
+    /** The Ethernet interface the engine reported last, to find it in [system]. */
+    @Volatile
+    private var lastInterface: String? = null
+
     /** The current state. */
     val state: StateFlow<TetherState> = mutableState.asStateFlow()
 
@@ -193,6 +201,25 @@ class TetherController(
         readStatus(clearError = true)
     }
 
+    /**
+     * Android's broadcast of the tethered interfaces, which needs no Shizuku. While Shizuku is
+     * away it shows whether Ethernet tethering still serves, and tells the user when it stops.
+     */
+    fun onSystemTethering(update: SystemTethering) {
+        system = update
+        val before = mutableState.value
+        if (!before.statusUnknown) return
+        val serving = update.ethernetServing(lastInterface)
+        if (serving == before.systemServing) return
+        mutableState.update { it.copy(systemServing = serving) }
+        if (serving != null) {
+            log.info(TAG, "Android reports ${serving.first} serving (${serving.second}) while Shizuku is away")
+        } else {
+            log.info(TAG, "Android reports Ethernet tethering stopped while Shizuku is away")
+            raise(WatchdogEvent.STOPPED_WITHOUT_SHIZUKU, before.profileId)
+        }
+    }
+
     /** Starts when off, stops when serving or armed: the tile and widget action. */
     suspend fun toggle() {
         if (state.value.active) stop() else start()
@@ -292,14 +319,16 @@ class TetherController(
         runningStart?.cancel()
         mutableState.update {
             val resume = if (it.armed || it.rearming) it.profileId else it.resumeProfileId
-            it.copy(status = null, armed = false, statusUnknown = true, resumeProfileId = resume)
+            val serving = system?.ethernetServing(lastInterface)
+            it.copy(status = null, armed = false, statusUnknown = true, resumeProfileId = resume, systemServing = serving)
         }
     }
 
     /** Applies a pushed or read status and runs the watchdog. */
     internal fun onStatus(status: EngineStatus) {
         val before = mutableState.value
-        mutableState.update { it.copy(status = status, statusUnknown = false) }
+        (status.serving?.first ?: status.available ?: status.error?.first ?: status.interfaces.firstOrNull()?.name)?.let { lastInterface = it }
+        mutableState.update { it.copy(status = status, statusUnknown = false, systemServing = null) }
         val stopped = before.status?.serving != null && status.serving == null
         if (!before.armed || before.operation != null || !stopped) return
         if (status.adapterPresent) {

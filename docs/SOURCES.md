@@ -219,6 +219,18 @@ Accessed 2026-10-09. Each claim with its exact source line is in [COMPATIBILITY.
 | https://github.com/RikkaApps/Shizuku (commit b844bc4) and https://github.com/RikkaApps/Shizuku-API (commit a27f6e4) | Who can bind and reach a user service; the Context constructor from Shizuku v13 |
 | Public reports linked in COMPATIBILITY.md (Android Police, ISPreview, gstylemag, Samsung and /e/ communities, techbone.de, GrapheneOS forum, aalto.fi) | Phone makers, adapters and hubs |
 
+## Version 1.1
+
+Accessed 2026-12-05.
+
+| Source | Used for |
+|---|---|
+| https://android.googlesource.com/platform/packages/modules/Connectivity/+/refs/heads/android16-release/Tethering/src/com/android/networkstack/tethering/Tethering.java (`sendTetherStatesChangedBroadcast`) | The sticky `TETHER_STATE_CHANGED` broadcast to all users with the available, local-only, tethered and errored interface lists, read while Shizuku is away |
+| https://android.googlesource.com/platform/packages/modules/Connectivity/+/refs/heads/android16-release/Tethering/common/TetheringLib/src/android/net/TetheringManager.java | The action and extra names (`tetherArray`, `android.net.extra.ACTIVE_LOCAL_ONLY`) |
+| https://android.googlesource.com/platform/packages/modules/Connectivity/+/refs/heads/android16-release/Tethering/AndroidManifest.xml | The tethering service runs under `android.uid.networkstack`, so the receiver is exported |
+| https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android16-release/core/res/AndroidManifest.xml | `android.net.conn.TETHER_STATE_CHANGED` is a protected broadcast: only the system sends it |
+| Android SDK platform 37.1 (`android.jar`) | `Build.VERSION.SDK_INT_FULL`, `Build.getMinorSdkVersion`, `PackageManager.MATCH_APEX` for the header of an exported log |
+
 ## Releases and listings
 
 Accessed 2026-10-09.
