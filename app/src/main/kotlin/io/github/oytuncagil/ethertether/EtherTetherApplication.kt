@@ -141,8 +141,8 @@ class EtherTetherApplication : Application() {
     private fun watchShizuku() {
         Shizuku.addBinderReceivedListenerSticky {
             shizukuChanges.update { it + 1 }
-            // Shizuku came (back): read the real state, which also ends an "unknown" state.
-            if (controller.refreshReadiness() == EngineReadiness.Ready) appScope.launch { controller.refreshStatus() }
+            // Shizuku came (back): read the real state and resume a profile armed before it stopped.
+            appScope.launch { controller.onShizukuBack() }
         }
         Shizuku.addBinderDeadListener {
             // A restarted Shizuku has none of the old user services; bind again on next use.

@@ -120,6 +120,7 @@ class TetherController(
         val profile = profileId?.let(list::find) ?: list.selected ?: return
         mutex.withLock {
             generation++
+            mutableState.update { it.copy(resumeProfileId = null) }
             interruptibleStart(profile, reason = "start")
         }
     }
@@ -132,7 +133,7 @@ class TetherController(
             it.cancel()
         }
         mutex.withLock {
-            mutableState.update { it.copy(armed = false, operation = Operation.STOPPING) }
+            mutableState.update { it.copy(armed = false, resumeProfileId = null, operation = Operation.STOPPING) }
             var report: EngineReport? = null
             try {
                 report = call { engine.stop() }
@@ -148,6 +149,28 @@ class TetherController(
     fun onShizukuLost() {
         refreshReadiness()
         markUnknown()
+    }
+
+    /**
+     * Shizuku's binder came (back): reads the real state, which also ends an "unknown" state. A
+     * profile that was armed when Shizuku stopped is watched again if Android still serves it, or
+     * armed again if not, as after the app was ended ([restoreArmed]).
+     */
+    suspend fun onShizukuBack() {
+        if (refreshReadiness() != EngineReadiness.Ready) return
+        val resumeId = state.value.resumeProfileId ?: return readStatus(clearError = true)
+        val profile = profiles.stored().find(resumeId)
+        mutex.withLock {
+            // The user may have started or stopped in the meantime; then that wins.
+            if (state.value.resumeProfileId != resumeId) return@withLock
+            if (profile == null) {
+                log.warn(TAG, "Shizuku back: profile $resumeId is gone, not arming it again")
+            } else {
+                resumeLocked(profile, reason = "Shizuku back")
+            }
+            mutableState.update { it.copy(resumeProfileId = null) }
+        }
+        readStatus(clearError = true)
     }
 
     /** Starts when off, stops when serving or armed: the tile and widget action. */
@@ -237,14 +260,20 @@ class TetherController(
         null
     }
 
-    /** After Shizuku stopped, a serving or armed state can no longer be read or changed. */
+    /**
+     * After Shizuku stopped, a serving or armed state can no longer be read or changed. An armed
+     * profile is kept in [TetherState.resumeProfileId] for [onShizukuBack].
+     */
     private fun markUnknown() {
         val current = mutableState.value
         if (!current.serving && !current.armed && !current.rearming && !current.statusUnknown) return
         log.warn(TAG, "Shizuku stopped: the tethering state is unknown until it runs again")
         generation++
         runningStart?.cancel()
-        mutableState.update { it.copy(status = null, armed = false, statusUnknown = true) }
+        mutableState.update {
+            val resume = if (it.armed || it.rearming) it.profileId else it.resumeProfileId
+            it.copy(status = null, armed = false, statusUnknown = true, resumeProfileId = resume)
+        }
     }
 
     /** Applies a pushed or read status and runs the watchdog. */
@@ -282,18 +311,21 @@ class TetherController(
             settings.update { it.copy(armedProfileId = null) }
             return
         }
-        mutex.withLock {
-            val status = call { engine.status() }
-            if (status?.serving != null) {
-                log.info(TAG, "restore: ${profile.id} still serving, watching it again")
-                onStatus(status)
-                mutableState.update { it.copy(armed = true, profileId = profile.id) }
-                foreground.ensureRunning()
-            } else {
-                log.info(TAG, "restore: ${profile.id} armed before the app ended, arming again")
-                generation++
-                interruptibleStart(profile, reason = "restore")
-            }
+        mutex.withLock { resumeLocked(profile, reason = "restore") }
+    }
+
+    /** Watches [profile] again when Android still serves it; otherwise sends its request again. */
+    private suspend fun resumeLocked(profile: Profile, reason: String) {
+        val status = call { engine.status() }
+        if (status?.serving != null) {
+            log.info(TAG, "$reason: ${profile.id} still serving, watching it again")
+            onStatus(status)
+            mutableState.update { it.copy(armed = true, profileId = profile.id) }
+            foreground.ensureRunning()
+        } else {
+            log.info(TAG, "$reason: ${profile.id} was armed, arming again")
+            generation++
+            interruptibleStart(profile, reason = reason)
         }
     }
 
@@ -306,9 +338,9 @@ class TetherController(
         return refreshReadiness() == EngineReadiness.Ready
     }
 
-    /** Saves the armed profile whenever it changes, for [restoreArmed]. */
+    /** Saves the armed profile whenever it changes, for [restoreArmed]; also while Shizuku is away. */
     private suspend fun rememberArmed() {
-        state.map { if (it.armed || it.rearming) it.profileId else null }
+        state.map { if (it.armed || it.rearming) it.profileId else it.resumeProfileId }
             .distinctUntilChanged()
             .collect { id -> settings.update { it.copy(armedProfileId = id) } }
     }
