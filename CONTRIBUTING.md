@@ -40,7 +40,7 @@ Add your own `SPDX-FileCopyrightText` line when you make a substantial change. F
 
 ## Building
 
-Requirements: JDK 21 and the Android SDK with platform `android-37.0` and build tools 37.0.0. The Gradle wrapper downloads Gradle 9.8.2 and checks its checksum.
+Requirements: JDK 21 and the Android SDK with platform `android-37.1` and build tools 37.0.0. The Gradle wrapper downloads Gradle 9.9.3 and checks its checksum.
 
 ```bash
 ./gradlew assembleDebug

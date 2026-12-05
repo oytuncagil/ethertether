@@ -38,7 +38,7 @@ A report that a phone or adapter works or fails is valuable even without a bug. 
 
 ## Dependabot
 
-Dependabot's update pull requests (weekly and security) sign off as `dependabot[bot] <support@github.com>`, which is not their author address. The sign-off check therefore exempts commits with Dependabot's author address on pull requests Dependabot opened, and nothing else (`scripts/check_dco.sh`). Only people with write access can push to Dependabot's branches. Before merging one with squash:
+Dependabot's update pull requests (monthly and security) sign off as `dependabot[bot] <support@github.com>`, which is not their author address. The sign-off check therefore exempts commits with Dependabot's author address on pull requests Dependabot opened, and nothing else (`scripts/check_dco.sh`). Only people with write access can push to Dependabot's branches. Before merging one with squash:
 
 1. CI is green.
 2. The library's release notes show nothing that changes the app's behaviour, and its license is still compatible with both Apache-2.0 and GPL-3.0-or-later.

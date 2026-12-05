@@ -79,7 +79,7 @@ jobs:
         run: |
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKMANAGER" --licenses > /dev/null
-          "$SDKMANAGER" "platforms;android-37.0" "build-tools;37.0.0"
+          "$SDKMANAGER" "platforms;android-37.1" "build-tools;37.0.0"
 
       # A release is built from scratch, without the shared Gradle build cache.
       - uses: gradle/actions/setup-gradle@v6

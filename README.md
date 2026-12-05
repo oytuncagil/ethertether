@@ -81,7 +81,7 @@ EtherTether collects nothing. It has no INTERNET permission (the build fails if 
 
 ## Building from source
 
-Requirements: JDK 21 and the Android SDK with platform `android-37.0` and build tools 37.0.0.
+Requirements: JDK 21 and the Android SDK with platform `android-37.1` and build tools 37.0.0.
 
 ```bash
 ./gradlew assembleDebug

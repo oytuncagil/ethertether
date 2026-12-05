@@ -89,7 +89,7 @@ Anyone can check that an official APK is genuine and built from the published so
 
 1. Intact download: `sha256sum -c SHA256SUMS` in the folder with the downloaded files.
 2. Signed by the project: `apksigner verify --print-certs EtherTether-X.Y.Z.apk` shows a `certificate SHA-256 digest:` equal to the fingerprint above (apksigner prints it in lower case without colons). On the phone, About says whether the installed copy carries the official key.
-3. Built from the source (reproducible build), on Linux with JDK 21 and the Android SDK (platform `android-37.0`, build tools 37.0.0):
+3. Built from the source (reproducible build), on Linux with JDK 21 and the Android SDK (platform `android-37.1`, build tools 37.0.0):
    ```bash
    git clone https://github.com/oytuncagil/ethertether.git
    cd ethertether
