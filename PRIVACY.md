@@ -25,7 +25,7 @@ This data never leaves the phone unless you choose to share it: the log leaves o
 
 ## Notifications and automation
 
-EtherTether shows a notification while tethering runs, waits for the adapter or waits for Shizuku, and, if you allow it, an alert when tethering stops outside the app. With "Start after restart" on, an alert also says when it could not arm the profile. "Start after restart", the widget and the restore of an armed profile after an update of EtherTether only start EtherTether on your phone; nothing is sent anywhere.
+EtherTether shows a notification while tethering runs, waits for the adapter or waits for Shizuku, and, if you allow it, an alert when tethering stops outside the app. With "Start after restart" on, an alert also says when it could not arm the profile, and an alert says when a Stop could not reach Android because Shizuku was not running. "Start after restart", the widget and the restore of an armed profile after an update of EtherTether only start EtherTether on your phone; nothing is sent anywhere.
 
 ## Privileged access
 

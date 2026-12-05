@@ -73,6 +73,9 @@ Aşama 3 ekranları: ana ekran, profiller, günlük, ayarlar, hakkında, tanıt�
     <string name="event_shizuku_not_started_next">Şimdi hazırlamak için Başlat\'a dokunun.</string>
     <string name="event_stopped_without_shizuku_next">Yeniden açmak için Başlat\'a dokunun; bunun için Shizuku çalışıyor olmalı.</string>
     <string name="event_data_saver_next">Yeniden açmak için Başlat\'a dokunun ya da önce Veri Tasarrufu\'nu kapatın.</string>
+    <string name="alert_stop_pending">Ethernet paylaşımı durdurulmadı</string>
+    <string name="alert_stop_pending_text">Shizuku çalışmadığı için durdurma isteği Android\'e ulaşamadı. EtherTether, Shizuku yeniden çalışınca isteği gönderir. Paylaşımı hemen sonlandırmak için Android\'in paylaşım ayarlarından kapatın.</string>
+    <string name="event_stop_pending_next">Shizuku\'yu başlatın ya da Ethernet paylaşımını Android ayarlarından kapatın.</string>
 
     <!-- Profiller -->
     <string name="profiles_title">Profiller</string>
@@ -206,7 +209,7 @@ Aşama 3 ekranları: ana ekran, profiller, günlük, ayarlar, hakkında, tanıt�
 
     <!-- Bildirim, kutucuk, widget -->
     <string name="channel_ongoing">Paylaşım durumu</string>
-    <string name="channel_ongoing_description">Ethernet paylaşımı çalışırken veya adaptörü beklerken Durdur düğmesiyle birlikte gösterilir.</string>
+    <string name="channel_ongoing_description">Ethernet paylaşımı çalışırken, adaptörü beklerken veya Shizuku\'yu beklerken Durdur düğmesiyle birlikte gösterilir.</string>
     <string name="channel_alerts">Uyarılar</string>
     <string name="channel_alerts_description">Adaptör çıkarıldığında, paylaşım EtherTether dışında durduğunda veya yeniden başlatmadan sonra profil hazırlanamadığında.</string>
     <string name="notification_on">Ethernet paylaşımı açık</string>

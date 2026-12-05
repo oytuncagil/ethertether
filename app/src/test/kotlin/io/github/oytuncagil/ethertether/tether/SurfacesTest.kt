@@ -124,12 +124,26 @@ class SurfacesTest {
         Notifications.createChannels(context)
         shadowOf(context.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(true)
         shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>()).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        val manager = shadowOf(context.getSystemService(NotificationManager::class.java))
         WatchdogEvent.entries.forEach { event ->
             Notifications.alert(context, event, "Car")
-            val shown = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications.last()
+            val shown = manager.allNotifications.last()
             assertEquals(Notifications.CHANNEL_ALERTS, shown.channelId)
-            assertTrue(shown.extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains("Car"))
+            val text = shown.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+            if (event == WatchdogEvent.STOP_PENDING) {
+                assertEquals(STOP_PENDING_TEXT, text)
+            } else {
+                assertTrue("$event names the profile: $text", text.contains("Car"))
+            }
         }
+        // A stop can concern tethering EtherTether did not start, so this alert names no profile.
+        Notifications.alert(context, WatchdogEvent.STOP_PENDING, null)
+        assertEquals(STOP_PENDING_TEXT, manager.allNotifications.last().extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+    }
+
+    private companion object {
+        const val STOP_PENDING_TEXT = "Shizuku is not running, so the stop could not reach Android. EtherTether sends it when Shizuku runs again. " +
+            "To end tethering now, turn it off in Android's tethering settings."
     }
 
     @Test

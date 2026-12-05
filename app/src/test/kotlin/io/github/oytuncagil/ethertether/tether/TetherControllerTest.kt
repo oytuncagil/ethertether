@@ -452,7 +452,111 @@ class TetherControllerTest {
     }
 
     @Test
-    fun aStartOrStopWhileTheResumeReadsTheProfilesWins() = runTest {
+    fun aStatusThatArrivesBeforeTheResumeDecidesKeepsTheServiceRunning() = runTest {
+        engine.adapterPresent = false
+        val controller = controller()
+        controller.start()
+        runCurrent()
+        readiness = EngineReadiness.ShizukuNotRunning
+        controller.onShizukuLost()
+        readiness = EngineReadiness.Ready
+        // The engine pushes its status as soon as it is bound again, before the resume reads it.
+        engine.push(noAdapterStatus())
+        runCurrent()
+        assertFalse(controller.state.value.statusUnknown)
+        assertTrue("still active until the resume has decided", controller.state.value.active)
+        controller.onShizukuBack()
+        runCurrent()
+        assertTrue(controller.state.value.waitingForAdapter)
+        assertNull(controller.state.value.resumeProfileId)
+        assertEquals(2, engine.started.size)
+    }
+
+    @Test
+    fun aFailedFirstStatusReadAfterShizukuReturnsIsTriedAgain() = runTest {
+        val controller = controller()
+        controller.start()
+        runCurrent()
+        readiness = EngineReadiness.ShizukuNotRunning
+        controller.onShizukuLost()
+        engine.statusFailures = 1
+        engine.statuses.addLast(idleStatus())
+        engine.statuses.addLast(idleStatus())
+        readiness = EngineReadiness.Ready
+        controller.onShizukuBack()
+        runCurrent()
+        assertEquals("decided on the second read: it stopped meanwhile", listOf(WatchdogEvent.STOPPED_WITHOUT_SHIZUKU), alerts)
+        assertEquals(1, engine.started.size)
+    }
+
+    @Test
+    fun aServedProfileWhoseStatusCannotBeReadIsNotStartedAgain() = runTest {
+        val controller = controller()
+        controller.start()
+        runCurrent()
+        readiness = EngineReadiness.ShizukuNotRunning
+        controller.onShizukuLost()
+        engine.unavailable = EngineUnavailable(UnavailableReason.BIND_TIMEOUT)
+        readiness = EngineReadiness.Ready
+        controller.onShizukuBack()
+        runCurrent()
+        assertEquals("a start could interrupt tethering that still serves", 1, engine.started.size)
+        assertNull(controller.state.value.resumeProfileId)
+        assertFalse(controller.state.value.armed)
+        assertTrue(alerts.isEmpty())
+    }
+
+    @Test
+    fun aRequestThatServedOnlyWhileShizukuWasAwayIsReportedWhenItStoppedBeforeTheReturn() = runTest {
+        engine.adapterPresent = false
+        val controller = controller(Settings(loaded = true, keepArmed = true))
+        controller.start()
+        runCurrent()
+        readiness = EngineReadiness.ShizukuNotRunning
+        controller.onShizukuLost()
+        // The adapter is plugged in while Shizuku is away: Android serves the waiting request.
+        controller.onSystemTethering(SystemTethering(tethered = listOf("eth1"), sdkInt = 36))
+        // Shizuku returns, and the adapter is pulled before the resume reads the engine.
+        readiness = EngineReadiness.Ready
+        controller.refreshReadiness()
+        controller.onSystemTethering(SystemTethering(sdkInt = 36))
+        assertTrue("Shizuku is back: the engine's status decides", controller.state.value.statusUnknown)
+        assertEquals("preset-car", controller.state.value.resumeProfileId)
+        assertTrue(alerts.isEmpty())
+        controller.onShizukuBack()
+        runCurrent()
+        assertEquals(listOf(WatchdogEvent.STOPPED_WITHOUT_SHIZUKU), alerts)
+        assertEquals("not sent again, keep armed included", 1, engine.started.size)
+        assertNull(controller.state.value.resumeProfileId)
+    }
+
+    @Test
+    fun aStopWhileShizukuIsAwayIsSentWhenItComesBack() = runTest {
+        val controller = controller(Settings(loaded = true, alertOnExternalStop = false))
+        controller.start()
+        runCurrent()
+        readiness = EngineReadiness.ShizukuNotRunning
+        controller.onShizukuLost()
+        engine.unavailable = EngineUnavailable(UnavailableReason.BIND_FAILED, "binder haven't been received")
+        controller.stop()
+        runCurrent()
+        val waiting = controller.state.value
+        assertTrue(waiting.stopPending && waiting.statusUnknown)
+        assertFalse("nothing is armed any more", waiting.active)
+        assertEquals("the user is told, also with stop alerts off", listOf(WatchdogEvent.STOP_PENDING), alerts)
+        assertEquals(0, engine.stops)
+        engine.unavailable = null
+        readiness = EngineReadiness.Ready
+        controller.onShizukuBack()
+        runCurrent()
+        assertEquals("the stop is sent now", 1, engine.stops)
+        val after = controller.state.value
+        assertFalse(after.stopPending || after.statusUnknown || after.serving || after.armed)
+        assertEquals(1, engine.started.size)
+    }
+
+    @Test
+    fun aStartWhileTheResumeReadsTheProfilesWins() = runTest {
         val gated = GatedProfiles(profiles)
         val controller = controller(store = gated)
         controller.start()
@@ -475,6 +579,30 @@ class TetherControllerTest {
     }
 
     @Test
+    fun aStopWhileTheResumeReadsTheProfilesWins() = runTest {
+        val gated = GatedProfiles(profiles)
+        val controller = controller(store = gated)
+        controller.start()
+        runCurrent()
+        readiness = EngineReadiness.ShizukuNotRunning
+        controller.onShizukuLost()
+        readiness = EngineReadiness.Ready
+        val back = launch { controller.onShizukuBack() }
+        runCurrent()
+        // The resume waits for the stored profiles; meanwhile the user stops.
+        controller.stop()
+        runCurrent()
+        gated.gate.complete(Unit)
+        back.join()
+        runCurrent()
+        assertEquals(1, engine.started.size)
+        assertFalse(controller.state.value.armed)
+        assertTrue("no alert for a stop the user made", alerts.isEmpty())
+        assertNull(controller.state.value.event)
+        assertNull(settingsStore.settings.value.armedProfileId)
+    }
+
+    @Test
     fun aStopWhileShizukuIsAwayIsNotUndoneWhenItComesBack() = runTest {
         val controller = controller()
         controller.start()
@@ -489,6 +617,7 @@ class TetherControllerTest {
         controller.onShizukuBack()
         runCurrent()
         assertEquals(1, engine.started.size)
+        assertEquals("the stop asked while Shizuku was away is sent", 1, engine.stops)
         assertFalse(controller.state.value.armed)
         assertNull(settingsStore.settings.value.armedProfileId)
     }
@@ -520,6 +649,7 @@ class TetherControllerTest {
         engine.unavailable = EngineUnavailable(UnavailableReason.BIND_FAILED, "binder haven't been received")
         controller.stop()
         assertTrue(controller.state.value.statusUnknown)
+        assertTrue("sent when Shizuku runs again", controller.state.value.stopPending)
         assertNull(controller.state.value.operation)
     }
 
@@ -590,11 +720,18 @@ class TetherControllerTest {
         engine.unavailable = EngineUnavailable(UnavailableReason.BIND_FAILED, "binder haven't been received")
         controller.stop()
         assertTrue(controller.state.value.statusUnknown)
+        assertEquals("only the note that the stop waits for Shizuku", listOf(WatchdogEvent.STOP_PENDING), alerts)
         // The user then turns tethering off in Android's settings, as home suggests.
         controller.onSystemTethering(SystemTethering(sdkInt = 36))
-        assertTrue(alerts.isEmpty())
+        assertEquals("no stop alert for a stop the user asked for", listOf(WatchdogEvent.STOP_PENDING), alerts)
         assertNull(controller.state.value.event)
         assertFalse(controller.state.value.active)
+        assertFalse("the request ended: nothing left to stop", controller.state.value.stopPending)
+        engine.unavailable = null
+        readiness = EngineReadiness.Ready
+        controller.onShizukuBack()
+        runCurrent()
+        assertEquals(0, engine.stops)
     }
 
     @Test
@@ -764,6 +901,8 @@ class TetherControllerTest {
         assertTrue(controller.state.value.waitingForShizuku)
         controller.stop()
         runCurrent()
+        assertTrue("Stop ends the wait at once", boot.isCompleted)
+        assertFalse("the notification ends at once", controller.state.value.waitingForShizuku)
         assertFalse(boot.await())
         assertFalse("the notification ends", controller.state.value.waitingForShizuku)
         readiness = EngineReadiness.Ready
@@ -771,6 +910,23 @@ class TetherControllerTest {
         advanceTimeBy(61_000)
         runCurrent()
         assertTrue("Shizuku's later start does not arm the profile", engine.started.isEmpty())
+        assertTrue(alerts.isEmpty())
+        assertNull(controller.state.value.event)
+    }
+
+    @Test
+    fun aStartByTheUserDuringTheWaitIsNotRepeatedOrReportedAfterIt() = runTest {
+        readiness = EngineReadiness.ShizukuNotRunning
+        val controller = controller()
+        val boot = async { controller.startAfterBoot(MutableStateFlow(0), waitMs = 60_000) }
+        runCurrent()
+        // Shizuku becomes ready without a change reaching the wait, and the user starts by hand.
+        readiness = EngineReadiness.Ready
+        controller.start("preset-lab")
+        runCurrent()
+        advanceTimeBy(61_000)
+        assertFalse(boot.await())
+        assertEquals(1, engine.started.size)
         assertTrue(alerts.isEmpty())
         assertNull(controller.state.value.event)
     }

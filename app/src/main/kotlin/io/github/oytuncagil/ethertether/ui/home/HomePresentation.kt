@@ -51,8 +51,11 @@ data class HomeMessage(
 fun homeMessage(state: TetherState): HomeMessage? {
     val readiness = state.readiness
     if (state.statusUnknown) {
-        val text = if (state.systemServing != null) R.string.home_unknown_serving else R.string.home_unknown
-        val message = Message(UiText(text), UiText(R.string.home_unknown_next), Tone.ACTION)
+        val message = when {
+            state.stopPending -> WatchdogEvent.STOP_PENDING.message()
+            state.systemServing != null -> Message(UiText(R.string.home_unknown_serving), UiText(R.string.home_unknown_next), Tone.ACTION)
+            else -> Message(UiText(R.string.home_unknown), UiText(R.string.home_unknown_next), Tone.ACTION)
+        }
         val action = when (readiness) {
             EngineReadiness.Ready, null -> null
             EngineReadiness.PermissionRequired -> HomeAction.GRANT
@@ -99,6 +102,7 @@ fun WatchdogEvent.message(): Message = when (this) {
     WatchdogEvent.SHIZUKU_NOT_STARTED -> Message(UiText(R.string.alert_shizuku_not_started), UiText(R.string.event_shizuku_not_started_next), Tone.ACTION)
     WatchdogEvent.STOPPED_WITHOUT_SHIZUKU -> Message(UiText(R.string.alert_stopped_outside), UiText(R.string.event_stopped_without_shizuku_next), Tone.ACTION)
     WatchdogEvent.DATA_SAVER -> Message(UiText(R.string.alert_data_saver), UiText(R.string.event_data_saver_next), Tone.ACTION)
+    WatchdogEvent.STOP_PENDING -> Message(UiText(R.string.alert_stop_pending), UiText(R.string.event_stop_pending_next), Tone.ACTION)
 }
 
 /** The big state word of the status card. */

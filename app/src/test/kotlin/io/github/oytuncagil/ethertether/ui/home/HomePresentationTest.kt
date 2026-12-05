@@ -65,6 +65,19 @@ class HomePresentationTest {
         assertEquals(UiText(R.string.event_shizuku_not_started_next), missed?.message?.next)
         assertEquals(HomeAction.START, missed?.action)
         assertEquals(HomeAction.DISMISS, missed?.secondary)
+        val serving = homeMessage(ready.copy(event = WatchdogEvent.SHIZUKU_NOT_STARTED, status = servingStatus()))
+        assertEquals("tethering already serves: no Start offer", HomeAction.DISMISS to null, serving?.action to serving?.secondary)
+    }
+
+    @Test
+    fun aStopThatWaitsForShizukuSaysSoWithTheWayOut() {
+        val pending = TetherState(readiness = EngineReadiness.ShizukuNotRunning, statusUnknown = true, stopPending = true, systemServing = "eth0" to ServingScope.LOCAL)
+        val message = homeMessage(pending)
+        assertEquals(UiText(R.string.alert_stop_pending), message?.message?.title)
+        assertEquals(UiText(R.string.event_stop_pending_next), message?.message?.next)
+        assertEquals(HomeAction.SETUP, message?.action)
+        assertEquals(HomeAction.TETHER_SETTINGS, message?.secondary)
+        assertEquals("Android still reports it serving", R.string.home_state_on, statusTitle(pending))
     }
 
     @Test
