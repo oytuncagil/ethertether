@@ -51,7 +51,8 @@ data class HomeMessage(
 fun homeMessage(state: TetherState): HomeMessage? {
     val readiness = state.readiness
     if (state.statusUnknown) {
-        val message = Message(UiText(R.string.home_unknown), UiText(R.string.home_unknown_next), Tone.ACTION)
+        val text = if (state.systemServing != null) R.string.home_unknown_serving else R.string.home_unknown
+        val message = Message(UiText(text), UiText(R.string.home_unknown_next), Tone.ACTION)
         val action = when (readiness) {
             EngineReadiness.Ready, null -> null
             EngineReadiness.PermissionRequired -> HomeAction.GRANT
@@ -88,6 +89,7 @@ fun WatchdogEvent.message(): Message = when (this) {
     WatchdogEvent.STOPPED_OUTSIDE -> Message(UiText(R.string.alert_stopped_outside), UiText(R.string.event_stopped_outside_next), Tone.ACTION)
     WatchdogEvent.REARM_FAILED -> Message(UiText(R.string.alert_rearm_failed), UiText(R.string.event_rearm_failed_next), Tone.ACTION)
     WatchdogEvent.SHIZUKU_NOT_STARTED -> Message(UiText(R.string.alert_shizuku_not_started), UiText(R.string.event_shizuku_not_started_next), Tone.ACTION)
+    WatchdogEvent.STOPPED_WITHOUT_SHIZUKU -> Message(UiText(R.string.alert_stopped_outside), UiText(R.string.event_stopped_without_shizuku_next), Tone.ACTION)
 }
 
 /** The big state word of the status card. */
@@ -95,7 +97,7 @@ fun WatchdogEvent.message(): Message = when (this) {
 fun statusTitle(state: TetherState): Int = when {
     state.operation == Operation.STARTING -> R.string.home_state_starting
     state.operation == Operation.STOPPING -> R.string.home_state_stopping
-    state.statusUnknown -> R.string.home_state_unknown
+    state.statusUnknown -> if (state.systemServing != null) R.string.home_state_on else R.string.home_state_unknown
     state.serving -> R.string.home_state_on
     state.waitingForAdapter || state.rearming -> R.string.home_state_waiting
     else -> R.string.home_state_off
@@ -106,12 +108,13 @@ fun statusLines(state: TetherState, profileName: String?): List<UiText> {
     val lines = mutableListOf<UiText>()
     val status = state.status
     if (profileName != null && (state.active)) lines += UiText(R.string.home_line_profile, listOf(profileName))
-    status?.serving?.let { (iface, scope) ->
+    // Without Shizuku, Android's own broadcast still names the interface and scope.
+    (status?.serving ?: state.systemServing)?.let { (iface, scope) ->
         val scopeText = UiText(if (scope == ServingScope.LOCAL) R.string.scope_local else R.string.scope_shared)
         lines += UiText(R.string.home_line_interface, listOf(iface, scopeText))
-        val addresses = status.interfaces.firstOrNull { it.name == iface }?.ipv4.orEmpty()
+        val addresses = status?.interfaces?.firstOrNull { it.name == iface }?.ipv4.orEmpty()
         if (addresses.isNotEmpty()) lines += UiText(R.string.home_line_addresses, listOf(addresses.joinToString()))
-        if (status.clients.isNotEmpty()) lines += UiText(R.string.home_line_clients, listOf(status.clients.joinToString()))
+        if (status?.clients.orEmpty().isNotEmpty()) lines += UiText(R.string.home_line_clients, listOf(status?.clients.orEmpty().joinToString()))
     }
     lines += adapterLine(state)
     otherAdapters(state)?.let { lines += UiText(R.string.home_line_other_adapter, listOf(it)) }

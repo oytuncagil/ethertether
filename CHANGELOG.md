@@ -9,6 +9,22 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- When Shizuku comes back after it stopped, a profile that was armed is watched again if Android still serves it, or armed again if not.
+- While Shizuku is away, Android's own tethering broadcast shows whether Ethernet tethering still serves (state "On" with the interface and scope), and an alert says when it ends.
+- After an update of EtherTether while a profile was armed, the profile is watched or armed again without opening the app.
+- While start after restart waits for Shizuku, the notification says so; if Shizuku does not start within five minutes, an alert says that the profile was not armed.
+- Settings point to Android's battery optimization page when keep armed or start after restart is on and the system may still stop EtherTether.
+- An exported log starts with the EtherTether, Android, tethering module and Shizuku versions, the phone model and the automation settings, for bug reports. A new issue form collects compatibility reports.
+- A long press on the Quick Settings tile opens the app.
+- Every start, also from the tile, the widget, keep armed and start after restart, warns in the log when the profile's address range overlaps a network the phone uses.
+
+### Fixed
+
+- A link that no browser could open showed the wrong address in its error message; every failed launch now has its own message.
+- Exporting the log no longer writes the file on the main thread, and a failed write says so instead of ending the app.
+
 ### Changed
 
 - Updated Jetpack Compose to 1.13 with Material 3 1.5.0, kotlinx-serialization-json to 1.13.0 and AndroidX DataStore to 1.3.0.

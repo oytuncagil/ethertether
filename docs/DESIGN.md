@@ -77,7 +77,7 @@ Without a privileged identity there is no way to do this. Android lets no ordina
 - The tile opens the app when Android refuses a foreground start from it (tiles are not a documented exemption).
 - The status is read again after USB attach and detach broadcasts (at 1.5 s and 4 s, then nothing) and when the app comes to the front. Nothing polls while idle and every timer is bounded.
 - Watchdog: tethering that ends without EtherTether stopping it is reported in the app and, when notifications are allowed, as an alert: "stopped outside EtherTether" when the adapter is still there, "adapter removed" when it is gone (unless keep armed handles it).
-- After Shizuku stops while tethering runs, the state is shown as unknown, with a way to turn it off through Android's tethering settings. A profile armed at that moment is kept and, once Shizuku runs again, watched again or armed again, as after the app was ended. Settings warn when Android may remove the app's permissions after months without use.
+- After Shizuku stops while tethering runs, EtherTether can no longer read or change it. Android's own broadcast of the tethered interfaces, which every app may read, still shows whether Ethernet tethering serves (state "On") or not (state unknown, since a request may still be pending), with a way to turn it off through Android's tethering settings and an alert when it ends. That broadcast is only ever read, never a way to start or stop. A profile armed at that moment is kept and, once Shizuku runs again, watched again or armed again, as after the app was ended. Settings warn when Android may remove the app's permissions after months without use.
 
 ### Storage
 
