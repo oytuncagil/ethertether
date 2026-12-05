@@ -31,7 +31,7 @@ Without a privileged identity there is no way to do this. Android lets no ordina
 
 ### Left out on purpose
 
-- **Sui and plain root.** Only Shizuku is supported, started with wireless debugging or ADB. On a rooted phone, start Shizuku the normal way. The Sui detector stays in the backend module because Sui serves the Shizuku API.
+- **Sui and plain root.** Only Shizuku is supported, started with wireless debugging or ADB. On a rooted phone too, start Shizuku with wireless debugging or ADB, not with its root start. The Sui detector stays in the backend module because Sui serves the Shizuku API.
 - **Client mode** (a fixed address on the phone's own wired connection, to get internet from a router). `EthernetManager.updateConfiguration` needs `MANAGE_ETHERNET_NETWORKS` or `NETWORK_STACK`, and the shell user has neither (it has `NETWORK_SETTINGS` and `TETHER_PRIVILEGED`), so Shizuku cannot do it. Android's own client mode with DHCP works when EtherTether is stopped and keep armed is off; the README explains this.
 - **A root module** (Magisk, KernelSU, APatch) for boot and hot-plug triggers, and a built-in wireless-debugging pairing. The research for a module is in RESEARCH.md and still applies if this is picked up later.
 

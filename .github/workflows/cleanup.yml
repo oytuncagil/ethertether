@@ -1,9 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Oytun Cagil Koltuk
 # SPDX-License-Identifier: Apache-2.0 OR GPL-3.0-or-later
 #
-# Deletes stored workflow artifacts (APKs and test reports of earlier runs) so new runs have room
-# again: a private repository has a small artifact storage. Run by hand only (Actions, Clean up
-# artifacts, Run workflow). Signed releases are not artifacts and stay untouched.
+# Deletes stored workflow artifacts (APKs and test reports of earlier runs). Run by hand only
+# (Actions, Clean up artifacts, Run workflow). Signed releases are not artifacts and stay untouched.
 
 name: Clean up artifacts
 

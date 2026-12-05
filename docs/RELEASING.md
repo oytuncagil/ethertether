@@ -26,14 +26,15 @@ So the key file and its password exist only on the maintainer's computer, in two
    keytool -list -v -keystore ethertether-release.p12 -alias ethertether
    ```
 4. Copy `ethertether-release.p12` to two USB sticks kept in different places, never with the computer, and attach it to the password manager entry if possible. Never upload it to a normal cloud drive or e-mail it.
-5. Add four repository secrets (Settings, Secrets and variables, Actions):
+5. Add three repository secrets (Settings, Secrets and variables, Actions):
    - `RELEASE_KEYSTORE_BASE64`: the file as base64. On Windows, without showing it:
      ```powershell
      [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\EtherTether-key\ethertether-release.p12")) | Set-Clipboard
      ```
      Clear the clipboard afterwards (`Set-Clipboard -Value " "`).
    - `RELEASE_KEYSTORE_PASSWORD` and `RELEASE_KEY_PASSWORD`: the password.
-   - `RELEASE_KEY_ALIAS`: `ethertether`.
+
+   The key alias `ethertether` is not secret and is written in the release workflow. (Until 1.0.0 it was a fourth secret, `RELEASE_KEY_ALIAS`, which can be deleted.)
 6. Put the fingerprint into `gradle.properties` (`ethertether.releaseCertSha256`) and the README. From then on the release workflow refuses an APK signed with any other certificate, and the About screen of an official copy says "This application is signed with the official EtherTether release key."
 
 Release certificate SHA-256: `75:37:BE:B7:0C:8E:EF:0E:39:88:1F:A9:BC:4A:1C:37:DE:FC:97:86:29:AC:DE:4E:A3:85:B8:24:31:1D:05:7B`.
@@ -49,7 +50,7 @@ Release certificate SHA-256: `75:37:BE:B7:0C:8E:EF:0E:39:88:1F:A9:BC:4A:1C:37:DE
 
 1. On a branch: set `appVersion`, move the `[Unreleased]` notes in `CHANGELOG.md` to the new version, add the three Fastlane changelog files. Pull request, CI green, merge.
 2. Start the release workflow, either
-   - in the browser: Actions, **Release**, **Run workflow** on `main` with the version (for example `1.0.0`); the tag is created on that commit when the draft is published, or
+   - in the browser: Actions, **Release**, **Run workflow** on `main` with the version (for example `1.0.0`); the tag is created on that commit when the draft is published. That new tag starts the workflow once more, which sees the published release and stops without a second draft. Or
    - with git:
      ```bash
      git tag -a v1.0.0 -m "EtherTether 1.0.0"
@@ -87,7 +88,11 @@ Copy this into the release pull request.
 
 Anyone can check that an official APK is genuine and built from the published source.
 
-1. Intact download: `sha256sum -c SHA256SUMS` in the folder with the downloaded files.
+1. Intact download: `sha256sum -c SHA256SUMS` in the folder with the downloaded files. Releases are immutable, so GitHub also signs an attestation of the release and its files; with the GitHub CLI:
+   ```bash
+   gh release verify vX.Y.Z --repo oytuncagil/ethertether
+   gh release verify-asset vX.Y.Z EtherTether-X.Y.Z.apk --repo oytuncagil/ethertether
+   ```
 2. Signed by the project: `apksigner verify --print-certs EtherTether-X.Y.Z.apk` shows a `certificate SHA-256 digest:` equal to the fingerprint above (apksigner prints it in lower case without colons). On the phone, About says whether the installed copy carries the official key.
 3. Built from the source (reproducible build), on Linux with JDK 21 and the Android SDK (platform `android-37.1`, build tools 37.0.0):
    ```bash
@@ -103,12 +108,11 @@ Tested on 2026-10-09: a test release built on GitHub's runner had exactly the sa
 
 ## Repository settings
 
-These need a public repository (GitHub Free offers no branch protection or rulesets for private ones; until then CI and the squash-only setting carry the rules).
-
 - Rules, Rulesets, new branch ruleset `main`: active, default branch, restrict deletions, block force pushes, require a pull request (0 approvals), require the status checks `repository`, `build` and `dco`, no bypass list.
 - Pull requests: squash merging only; auto-merge off; head branches are not deleted automatically.
 - Code security: private vulnerability reporting, Dependabot alerts and security updates, secret scanning with push protection.
-- Actions: default workflow permissions "read repository contents" (the workflows ask for more only where they need it). After the first push of `.github/labels.json` to a public repository, run the **Labels** workflow once.
+- Actions: default workflow permissions "read repository contents" (the workflows ask for more only where they need it). The **Labels** workflow creates the labels from `.github/labels.json` whenever that file changes on `main`, and can be run by hand.
+- Releases: immutable releases on, so a published release and its files cannot be changed and carry GitHub's attestation.
 - Commit sign-off required for web commits.
 
 ### Checked before the first public release
@@ -117,4 +121,4 @@ On 2026-10-23 every file was checked: no keystores, key files, `local.properties
 
 ## Artifact storage
 
-A private repository has a small Actions storage allowance, counted over the billing month for the whole account. When it is used up, CI still passes but stores no APK. The **Clean up artifacts** workflow (Actions, run by hand) deletes stored artifacts; the allowance itself returns with the next billing cycle. Releases are not artifacts and are not affected. Public repositories have no such limit.
+CI keeps the APKs built on `main` for three days, and the test reports of a failed run for seven days; an upload that fails never fails the build. The **Clean up artifacts** workflow (Actions, run by hand) deletes stored artifacts earlier. Releases are not artifacts and are not affected.

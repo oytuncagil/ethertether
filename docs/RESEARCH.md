@@ -296,6 +296,8 @@ Consequence for EtherTether ("Keep armed"): a foreground service keeps the reque
 
 Shizuku must be started again after every reboot. Shizuku 13.6.0 added "auto start without root on Android 13+ when connected to a trusted WLAN" (Shizuku releases). "Start after restart" in EtherTether therefore waits up to five minutes for Shizuku and does nothing without it.
 
+Android 17 (checked 2026-12-05): Shizuku's start after boot runs only when `Settings.Global` `adb_wifi_enabled` reads 1 (`manager/.../BootCompleteReceiver.kt`). In `android17-qpr2-release` that setting is redacted to 0 for third-party apps (`Settings.java`, `ADB_WIFI_ENABLED`, `@Readable(redactedValue = "0")`); in `android17-release` it is still readable. So Shizuku 13.6.0 cannot start by itself from Android 17 QPR2 on. Shizuku 13.6.0 on Android 17 also shows an empty list of authorized apps, because a hidden `getInstalledPackages` call fails there; access granted before keeps working, and after a server restart an app may get the binder only once it is opened (Shizuku issues 1988 and 2180, both open; maintained forks carry fixes).
+
 ## Translation platform
 
 | | Hosted Weblate (Libre) | Crowdin (open source) | Transifex (open source) | Tolgee Cloud | POEditor (open source) |

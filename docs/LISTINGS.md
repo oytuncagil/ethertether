@@ -11,7 +11,7 @@ Where EtherTether is or will be listed, what each place requires, and the texts 
 |---|---|
 | GitHub Releases | 1.0.0 published on 2026-10-28 |
 | Obtainium | Works with the releases (device test V4, 2026-10-28) |
-| awesome-shizuku | Pull request [timschneeb/awesome-shizuku#183](https://github.com/timschneeb/awesome-shizuku/pull/183) opened on 2026-10-28, waiting for the maintainer |
+| awesome-shizuku | Listed: pull request [timschneeb/awesome-shizuku#183](https://github.com/timschneeb/awesome-shizuku/pull/183) merged on 2026-10-28 |
 | IzzyOnDroid | On hold |
 | Google Play | Later |
 
@@ -19,7 +19,7 @@ Where EtherTether is or will be listed, what each place requires, and the texts 
 
 Obtainium installs and updates straight from GitHub Releases.
 
-- Add link: `obtainium://add/https://github.com/oytuncagil/ethertether`, shown with Obtainium's badge in the README.
+- Add link: `obtainium://add/https://github.com/oytuncagil/ethertether`. GitHub does not make links with this scheme clickable, so the README asks users to add the repository URL in Obtainium instead.
 - What it needs and what the release workflow produces:
 
 | Obtainium reads | Release workflow |
@@ -41,7 +41,7 @@ Inclusion rules (see RESEARCH.md) and how EtherTether meets them:
 | No proprietary components, trackers or ads | Yes: every library is Apache-2.0, MIT or BSD (AboutLibraries strict mode fails the build otherwise); no Google Play Services or Firebase |
 | APK attached to a tagged GitHub release, signed with the release key | Yes: release workflow ([RELEASING.md](RELEASING.md)) |
 | Not debuggable | Yes: release build type |
-| Size below about 30 MB | Yes: about 4.3 MB |
+| Size below about 30 MB | Yes: about 5.2 MB (1.0.0) |
 | No dependency-info signing block | Yes: disabled in the build (`dependenciesInfo`) |
 | Fastlane metadata in the repository | Yes: `fastlane/metadata/android/` in English, Turkish and German, with screenshots, feature graphic and icon |
 | Never replace a published release | Rule in [RELEASING.md](RELEASING.md) |
@@ -88,7 +88,7 @@ Reproducible builds: yes, documented in docs/RELEASING.md.
 
 The list at https://github.com/timschneeb/awesome-shizuku (rules checked again on 2026-10-28): entries go into README.md through a pull request, in alphabetical order in their category, in the format of their CONTRIBUTING.md: `* [Name](link) - Short description, under 250 characters `License``, with the SPDX license expression and tags only if they apply (`Root` only when Shizuku must run as root, which it need not for EtherTether).
 
-Submitted as pull request #183 on 2026-10-28, an entry in the Network section between "EasySpot" and "FindMyDevice":
+Submitted as pull request #183 on 2026-10-28 and merged the same day, an entry in the Network section between "EasySpot" and "FindMyDevice":
 
 ```
 * [EtherTether](https://github.com/oytuncagil/ethertether) - Ethernet tethering with a fixed IPv4 address of your choice (for example for link-local devices) or normal DHCP, for any USB-C Ethernet adapter; profiles, Quick Settings tile, widget and automatic start on plug-in `Apache-2.0 OR GPL-3.0-or-later`

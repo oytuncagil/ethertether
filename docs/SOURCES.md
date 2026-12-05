@@ -112,6 +112,7 @@ Paths below are in `platform/packages/modules/Connectivity` on the branches `and
 | https://support.google.com/googleplay/android-developer/answer/9842756 | Play App Signing with an uploaded key |
 | https://f-droid.org/docs/Inclusion_Policy/, /docs/Anti-Features/, /docs/Reproducible_Builds/ | F-Droid rules |
 | https://github.blog/changelog/2025-10-28-immutable-releases-are-now-generally-available/ | Immutable GitHub releases |
+| https://cli.github.com/manual/gh_release_verify and https://cli.github.com/manual/gh_release_verify-asset | Checking a release's attestation |
 
 ## Licensing and dependencies
 
@@ -177,6 +178,9 @@ Accessed on 2026-10-08.
 | https://cs.android.com/android/platform/superproject/main/+/main:frameworks/base/packages/SystemUI/src/com/android/systemui/qs/external/TileLifecycleManager.java | Bind flags of a listening tile |
 | https://cs.android.com/android/platform/superproject/main/+/main:frameworks/base/services/core/java/com/android/server/am/ActiveServices.java | Foreground start check for bound processes |
 | https://github.com/RikkaApps/Shizuku/releases | v13.6.0: auto start without root on Android 13 and later on a trusted WLAN |
+| https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android17-qpr2-release/core/java/android/provider/Settings.java and the same file on `android17-release` (2026-12-05) | `adb_wifi_enabled` redacted to 0 for third-party apps from Android 17 QPR2, still readable on 17.0 |
+| https://github.com/RikkaApps/Shizuku/blob/master/manager/src/main/java/moe/shizuku/manager/receiver/BootCompleteReceiver.kt (2026-12-05) | Shizuku's start after boot needs `adb_wifi_enabled` to read 1 |
+| https://github.com/RikkaApps/Shizuku/issues/1988 and https://github.com/RikkaApps/Shizuku/issues/2180 (2026-12-05) | Shizuku 13.6.0 on Android 17: empty list of authorized apps, earlier grants keep working, binder reaches a running app only once it is opened; both open, fixes only in forks |
 | https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java and https://android.googlesource.com/platform/packages/apps/Settings/+/refs/heads/main/AndroidManifest.xml (2026-10-09) | `Settings.ACTION_TETHER_SETTINGS` is `android.settings.TETHER_SETTINGS` (system API); the Settings app exports an activity for it |
 | https://developer.android.com/reference/android/content/Intent#ACTION_AUTO_REVOKE_PERMISSIONS and https://developer.android.com/reference/android/content/pm/PackageManager#isAutoRevokeWhitelisted() (2026-10-09) | The page and the check for permissions of unused apps (Android 11) |
 
@@ -225,7 +229,6 @@ Accessed 2026-10-09.
 | https://developer.android.com/studio/publish/app-signing | Release key, keystore and the consequence of a lost key |
 | https://source.android.com/docs/security/features/apksigning | v2 and v3 signature schemes live in the APK signing block, outside the zip entries |
 | https://github.com/timschneeb/awesome-shizuku/blob/master/CONTRIBUTING.md | Entry format, sections and tags for awesome-shizuku |
-| https://github.com/ImranR98/Obtainium (assets/graphics/badge_obtainium.png) | Obtainium badge in the README |
 | https://f-droid.org/docs/All_About_Descriptions_Graphics_and_Screenshots/ | Fastlane metadata layout and image names |
 
 ## Developer verification, Google Play, client mode
