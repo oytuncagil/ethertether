@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0 OR GPL-3.0-or-later
 
 # Privacy policy
 
-Last updated: 2026-10-08
+Last updated: 2026-12-05
 
 EtherTether collects no data. This is enforced by how the app is built, not only promised.
 
@@ -21,7 +21,7 @@ EtherTether collects no data. This is enforced by how the app is built, not only
 - Your settings and tethering profiles (addresses and options you enter).
 - A log of what the app did, so you can understand problems. The log can contain network interface names and IP addresses of the tethered link. It keeps at most the last 1000 entries, and **Clear** on the log screen deletes them.
 
-This data never leaves the phone unless you choose to share it: the log leaves only when you tap **Export** and pick where to send it. Please check an exported log before you post it publicly.
+This data never leaves the phone unless you choose to share it: the log leaves only when you tap **Export** and pick where to send it. An exported log starts with a few lines for bug reports: the EtherTether, Android, tethering module and Shizuku versions, the phone's maker and model, and the automation settings. It contains no serial numbers, hardware addresses or accounts. Please check an exported log before you post it publicly.
 
 ## Notifications and automation
 

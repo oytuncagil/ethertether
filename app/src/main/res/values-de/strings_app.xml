@@ -118,6 +118,7 @@ Bildschirme: Start, Profile, Protokoll, Einstellungen, Info, Einführung, Benach
     <string name="log_filter_problems">Warnungen und Fehler</string>
     <string name="log_search">Suchen</string>
     <string name="log_export">Exportieren</string>
+    <string name="log_export_failed">Die Protokolldatei konnte nicht geschrieben werden.</string>
     <string name="log_copy">Kopieren</string>
     <string name="log_clear">Leeren</string>
     <string name="log_clear_title">Protokoll leeren?</string>

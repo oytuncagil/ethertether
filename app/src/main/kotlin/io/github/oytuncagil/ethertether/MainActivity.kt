@@ -24,6 +24,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import io.github.oytuncagil.ethertether.backend.RikkaShizukuApi
 import io.github.oytuncagil.ethertether.backend.SHIZUKU_PACKAGE
 import io.github.oytuncagil.ethertether.data.LogEntry
@@ -31,9 +32,12 @@ import io.github.oytuncagil.ethertether.data.ThemeChoice
 import io.github.oytuncagil.ethertether.ui.AppNavigation
 import io.github.oytuncagil.ethertether.ui.Platform
 import io.github.oytuncagil.ethertether.ui.exportFileName
+import io.github.oytuncagil.ethertether.ui.log.logReport
 import io.github.oytuncagil.ethertether.ui.settings.AppLocales
 import io.github.oytuncagil.ethertether.ui.theme.EtherTetherTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
 import java.io.File
 
@@ -147,17 +151,33 @@ class MainActivity : ComponentActivity(), Platform {
     }
 
     override fun shareLog(entries: List<LogEntry>) {
-        val folder = File(cacheDir, "exports").apply { mkdirs() }
-        folder.listFiles()?.forEach { it.delete() }
-        val file = File(folder, exportFileName("ethertether-log", "txt"))
-        file.writeText(app.log.asText(entries) + "\n")
+        val settings = app.settings.settings.value
+        lifecycleScope.launch {
+            // Off the main thread: the file, the package manager and Shizuku can all be slow.
+            val file = withContext(Dispatchers.IO) {
+                runCatching {
+                    val report = logReport(this@MainActivity, RikkaShizukuApi, settings, BuildConfig.BUILD_TYPE, BuildConfig.RELEASE_CERT_SHA256)
+                    val folder = File(cacheDir, "exports").apply { mkdirs() }
+                    folder.listFiles()?.forEach { it.delete() }
+                    File(folder, exportFileName("ethertether-log", "txt")).apply { writeText(report.header() + "\n" + app.log.asText(entries) + "\n") }
+                }.onFailure { app.log.error("log", "export failed: ${it.message}") }.getOrNull()
+            }
+            if (file == null) {
+                Toast.makeText(this@MainActivity, R.string.log_export_failed, Toast.LENGTH_LONG).show()
+            } else {
+                share(file, entries.size)
+            }
+        }
+    }
+
+    private fun share(file: File, count: Int) {
         val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
         val send = Intent(Intent.ACTION_SEND)
             .setType("text/plain")
             .putExtra(Intent.EXTRA_STREAM, uri)
             .putExtra(Intent.EXTRA_SUBJECT, file.name)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        app.log.info("log", "exported ${entries.size} entries")
+        app.log.info("log", "exported $count entries")
         launch(Intent.createChooser(send, getString(R.string.log_export)), getString(R.string.launch_no_share))
     }
 

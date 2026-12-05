@@ -19,7 +19,7 @@ Short link prefixes:
 - `FWB11`: `https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android11-release`
 - `KCOMMON`: `https://android.googlesource.com/kernel/common/+/refs/heads`
 
-Results from other phones are welcome: open an issue with the phone, Android version, adapter and an exported log.
+Results from other phones are welcome, working or not: open a [compatibility report](https://github.com/oytuncagil/ethertether/issues/new?template=compatibility.yml) with an exported log. The first lines of an exported log name the app, Android and tethering module versions and the phone model.
 
 ## Android versions
 

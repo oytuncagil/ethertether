@@ -89,4 +89,4 @@ English is the source language (`app/src/main/res/values/strings*.xml`); Turkish
 
 ## Reporting bugs
 
-Use the bug report template. Please attach an exported log from the app (Log screen, Export) and remove anything private from it first.
+Use the bug report template, or the compatibility report to say how EtherTether does on your phone and adapter. Please attach an exported log from the app (Log screen, Export) and remove anything private from it first.
