@@ -99,6 +99,11 @@ class MainActivity : ComponentActivity(), Platform {
         launch(systemPage(page) ?: page, getString(R.string.launch_no_unused_settings))
     }
 
+    override fun openBatterySettings() {
+        val page = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+        launch(systemPage(page) ?: page, getString(R.string.launch_no_battery_settings))
+    }
+
     /**
      * [intent] sent straight to the system app that answers it, so another installed app that
      * declares the same action cannot pose as the Settings page; null if no system app does.

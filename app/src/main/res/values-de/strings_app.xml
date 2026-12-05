@@ -59,9 +59,12 @@ Bildschirme: Start, Profile, Protokoll, Einstellungen, Info, Einführung, Benach
     <string name="alert_stopped_outside_text">Das Tethering für %1$s wurde außerhalb von EtherTether beendet, zum Beispiel in den Einstellungen.</string>
     <string name="alert_rearm_failed">Erneuter Start fehlgeschlagen</string>
     <string name="alert_rearm_failed_text">EtherTether konnte %1$s nach dem Entfernen des Adapters nicht erneut starten. Öffnen Sie die App für Details.</string>
+    <string name="alert_shizuku_not_started">Shizuku wurde nicht gestartet</string>
+    <string name="alert_shizuku_not_started_text">Nach Neustart starten hat %1$s nicht bereitgehalten, weil Shizuku in den fünf Minuten nach dem Neustart nicht lief. Starten Sie Shizuku und öffnen Sie dann EtherTether.</string>
     <string name="event_adapter_removed_next">Schließen Sie den Adapter wieder an und tippen Sie auf Starten. Aktivieren Sie Bereit halten in den Einstellungen, damit das automatisch geschieht.</string>
     <string name="event_stopped_outside_next">Tippen Sie auf Starten, um es wieder einzuschalten.</string>
     <string name="event_rearm_failed_next">Prüfen Sie, ob Shizuku läuft, und tippen Sie dann auf Starten. Details stehen im Protokoll.</string>
+    <string name="event_shizuku_not_started_next">Starten Sie Shizuku und tippen Sie dann auf Starten.</string>
 
     <!-- Profile -->
     <string name="profiles_title">Profile</string>
@@ -142,6 +145,8 @@ Bildschirme: Start, Profile, Protokoll, Einstellungen, Info, Einführung, Benach
     <string name="settings_vendor_hint">Erlauben Sie auf Xiaomi-, Redmi- und POCO-Telefonen Autostart und stellen Sie den Energiesparmodus für EtherTether und Shizuku auf Keine Einschränkungen, sonst kann das System sie beenden.</string>
     <string name="settings_unused_hint">Android kann die Berechtigungen von EtherTether entfernen, wenn die App einige Monate nicht geöffnet wird, und dann funktioniert der automatische Start nicht mehr. Schalten Sie das für EtherTether aus.</string>
     <string name="settings_unused_open">Einstellung öffnen</string>
+    <string name="settings_battery_hint">Die Akku-Optimierung ist für EtherTether eingeschaltet. Auf manchen Telefonen beendet sie die App, während sie auf den Adapter oder auf Shizuku wartet. Wenn Bereit halten oder Nach Neustart starten nicht mehr funktioniert, schalten Sie sie für EtherTether aus.</string>
+    <string name="settings_battery_open">Akku-Optimierung öffnen</string>
     <string name="settings_open_app_settings">App-Einstellungen öffnen</string>
     <string name="settings_notifications">Benachrichtigungen</string>
     <string name="settings_alerts">Warnen, wenn Tethering endet</string>
@@ -194,10 +199,12 @@ Bildschirme: Start, Profile, Protokoll, Einstellungen, Info, Einführung, Benach
     <string name="channel_ongoing">Tethering-Status</string>
     <string name="channel_ongoing_description">Wird angezeigt, während das Ethernet-Tethering läuft oder auf den Adapter wartet, mit der Schaltfläche Beenden.</string>
     <string name="channel_alerts">Warnungen</string>
-    <string name="channel_alerts_description">Wenn der Adapter entfernt wird oder das Tethering außerhalb von EtherTether endet.</string>
+    <string name="channel_alerts_description">Wenn der Adapter entfernt wird, das Tethering außerhalb von EtherTether endet oder das Profil nach einem Neustart nicht bereitgehalten werden kann.</string>
     <string name="notification_on">Ethernet-Tethering ist an</string>
     <string name="notification_waiting">Warten auf den Adapter</string>
     <string name="notification_rearming">Wird erneut bereitgehalten</string>
+    <string name="notification_waiting_shizuku">Warten auf Shizuku</string>
+    <string name="notification_text_waiting_shizuku">Starten Sie Shizuku, falls es nicht von selbst startet. Tippen, um EtherTether zu öffnen.</string>
     <string name="notification_starting">Ethernet-Tethering wird gestartet</string>
     <string name="notification_stopping">Ethernet-Tethering wird beendet</string>
     <string name="notification_text_local">%1$s, %2$s, nur lokal</string>

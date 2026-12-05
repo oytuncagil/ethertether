@@ -47,6 +47,7 @@ class SettingsScreenTest {
         language: String = "",
         dark: Boolean = false,
         unusedAppRestricted: Boolean = false,
+        batteryRestricted: Boolean = false,
     ) {
         val actions = SettingsActions(
             onBack = { clicks += "back" },
@@ -57,12 +58,13 @@ class SettingsScreenTest {
             onAllowNotifications = { clicks += "notifications" },
             onOpenAppSettings = { clicks += "app settings" },
             onOpenUnusedAppSettings = { clicks += "unused app" },
+            onOpenBatterySettings = { clicks += "battery" },
             onOpenDebug = { clicks += "debug" },
             onShowIntro = { clicks += "intro" },
         )
         compose.setContent {
             EtherTetherTheme(darkTheme = dark, dynamicColor = false) {
-                SettingsScreen(current, SettingsExtras(readiness, backends, notificationsAllowed, language, unusedAppRestricted), actions)
+                SettingsScreen(current, SettingsExtras(readiness, backends, notificationsAllowed, language, unusedAppRestricted, batteryRestricted), actions)
             }
         }
     }
@@ -116,6 +118,26 @@ class SettingsScreenTest {
     fun noUnusedAppHintWhenAndroidKeepsThePermissions() {
         show(current = settings.copy(keepArmed = true, startAtBoot = true), unusedAppRestricted = false)
         compose.onNodeWithText("Open the setting").assertDoesNotExist()
+    }
+
+    @Test
+    fun theBatteryHintAppearsWhenAutomationNeedsIt() {
+        show(current = settings.copy(startAtBoot = true), batteryRestricted = true)
+        compose.onNodeWithText("Battery optimization is on for EtherTether", substring = true).performScrollTo().assertExists()
+        compose.onNodeWithText("Open battery optimization").performScrollTo().performClick()
+        assertEquals(listOf("battery"), clicks)
+    }
+
+    @Test
+    fun noBatteryHintWithoutAutomation() {
+        show(batteryRestricted = true)
+        compose.onNodeWithText("Open battery optimization").assertDoesNotExist()
+    }
+
+    @Test
+    fun noBatteryHintWhenOptimizationIsOff() {
+        show(current = settings.copy(keepArmed = true, startAtBoot = true), batteryRestricted = false)
+        compose.onNodeWithText("Open battery optimization").assertDoesNotExist()
     }
 
     @Test

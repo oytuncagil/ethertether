@@ -59,9 +59,12 @@ Screens: home, profiles, log, settings, about, onboarding, notification, tile, w
     <string name="alert_stopped_outside_text">Tethering for %1$s was stopped outside EtherTether, for example in Settings.</string>
     <string name="alert_rearm_failed">Could not start again</string>
     <string name="alert_rearm_failed_text">EtherTether could not start %1$s again after the adapter was removed. Open the app for details.</string>
+    <string name="alert_shizuku_not_started">Shizuku did not start</string>
+    <string name="alert_shizuku_not_started_text">Start after restart did not arm %1$s, because Shizuku did not run within five minutes after the restart. Start Shizuku, then open EtherTether.</string>
     <string name="event_adapter_removed_next">Plug the adapter in again and tap Start. Turn on Keep armed in Settings to do this by itself.</string>
     <string name="event_stopped_outside_next">Tap Start to turn it on again.</string>
     <string name="event_rearm_failed_next">Check that Shizuku runs, then tap Start. The log has the details.</string>
+    <string name="event_shizuku_not_started_next">Start Shizuku, then tap Start.</string>
 
     <!-- Profiles -->
     <string name="profiles_title">Profiles</string>
@@ -142,6 +145,8 @@ Screens: home, profiles, log, settings, about, onboarding, notification, tile, w
     <string name="settings_vendor_hint">On Xiaomi, Redmi and POCO phones, allow Autostart and set Battery saver to No restrictions for EtherTether and for Shizuku, or the system may stop them.</string>
     <string name="settings_unused_hint">Android can remove EtherTether\'s permissions when the app is not opened for a few months, and then the automatic start stops working. Turn this off for EtherTether.</string>
     <string name="settings_unused_open">Open the setting</string>
+    <string name="settings_battery_hint">Battery optimization is on for EtherTether. On some phones it ends the app while it waits for the adapter or for Shizuku. If Keep armed or Start after restart stops working, turn it off for EtherTether.</string>
+    <string name="settings_battery_open">Open battery optimization</string>
     <string name="settings_open_app_settings">Open app settings</string>
     <string name="settings_notifications">Notifications</string>
     <string name="settings_alerts">Alert when tethering stops</string>
@@ -194,10 +199,12 @@ Screens: home, profiles, log, settings, about, onboarding, notification, tile, w
     <string name="channel_ongoing">Tethering status</string>
     <string name="channel_ongoing_description">Shown while Ethernet tethering runs or waits for the adapter, with a Stop button.</string>
     <string name="channel_alerts">Alerts</string>
-    <string name="channel_alerts_description">When the adapter is removed or tethering stops outside EtherTether.</string>
+    <string name="channel_alerts_description">When the adapter is removed, tethering stops outside EtherTether, or start after restart cannot arm the profile.</string>
     <string name="notification_on">Ethernet tethering is on</string>
     <string name="notification_waiting">Waiting for the adapter</string>
     <string name="notification_rearming">Arming again</string>
+    <string name="notification_waiting_shizuku">Waiting for Shizuku</string>
+    <string name="notification_text_waiting_shizuku">Start Shizuku if it does not start by itself. Tap to open EtherTether.</string>
     <string name="notification_starting">Starting Ethernet tethering</string>
     <string name="notification_stopping">Stopping Ethernet tethering</string>
     <string name="notification_text_local">%1$s, %2$s, local only</string>

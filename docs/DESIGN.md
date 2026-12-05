@@ -70,7 +70,9 @@ Without a privileged identity there is no way to do this. Android lets no ordina
 - One `TetherController` starts and stops for the app, the notification, the tile, the widget and boot. It has a lock and a generation number, so the last request wins and nothing stays busy; Stop works while a start is in progress.
 - While tethering is on or armed, a foreground service of type `connectedDevice` runs (with `CHANGE_NETWORK_STATE`, which Android 14 requires for it) and shows the notification with Stop. Stop from the notification needs the phone unlocked.
 - Keep armed sends the request again after the adapter is removed (Android keeps a request pending until an adapter appears and drops it on removal), with pauses of 2, 4 and 8 s on failure, then a "could not start again" alert.
-- Start after restart starts the service from `BOOT_COMPLETED` (allowed for `connectedDevice` on Android 15) and waits up to five minutes for Shizuku, driven by Shizuku's own events.
+- Start after restart starts the service from `BOOT_COMPLETED` (allowed for `connectedDevice` on Android 15) and waits up to five minutes for Shizuku, driven by Shizuku's own events. The notification says it waits for Shizuku, and an alert follows when Shizuku does not come in time.
+- After an update of EtherTether while a profile is armed, `MY_PACKAGE_REPLACED` (also an allowed start) restores it without opening the app.
+- Settings name battery optimization when it is on and keep armed or start after restart is used, with a button to Android's list (`ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS`); the app never asks for the exemption directly.
 - When Android ends the app while a profile is armed, the profile is restored on the next start (waiting up to 10 s for Shizuku); a deleted profile is forgotten.
 - The tile opens the app when Android refuses a foreground start from it (tiles are not a documented exemption).
 - The status is read again after USB attach and detach broadcasts (at 1.5 s and 4 s, then nothing) and when the app comes to the front. Nothing polls while idle and every timer is bounded.

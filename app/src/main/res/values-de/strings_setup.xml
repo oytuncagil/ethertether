@@ -54,6 +54,7 @@ Geführte Shizuku-Einrichtung und die Meldungen zur Bereitschaft von Shizuku.
     <string name="launch_no_app_settings">Die Einstellungsseite der App konnte nicht geöffnet werden. Öffnen Sie sie über Einstellungen, Apps, EtherTether.</string>
     <string name="launch_no_tether_settings">Die Tethering-Einstellungen konnten nicht geöffnet werden. Die meisten Telefone haben sie in den Einstellungen unter Netzwerk oder Verbindungen.</string>
     <string name="launch_no_unused_settings">Die Einstellung für nicht verwendete Apps konnte nicht geöffnet werden. Öffnen Sie sie über Einstellungen, Apps, EtherTether.</string>
+    <string name="launch_no_battery_settings">Die Einstellungen der Akku-Optimierung konnten nicht geöffnet werden. Öffnen Sie sie über Einstellungen, Apps, EtherTether, Akku.</string>
     <string name="launch_no_notification_settings">Die Benachrichtigungseinstellungen konnten nicht geöffnet werden. Öffnen Sie sie über Einstellungen, Apps, EtherTether, Benachrichtigungen.</string>
     <string name="launch_no_share">Keine App kann das Protokoll empfangen. Verwenden Sie stattdessen Kopieren.</string>
     <string name="action_back">Zurück</string>

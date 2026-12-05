@@ -25,6 +25,12 @@ interface Platform {
     /** Opens the page where Android's removal of permissions from unused apps is turned off for this app. */
     fun openUnusedAppSettings()
 
+    /**
+     * Opens Android's list of apps with battery optimization, where it can be turned off for this
+     * app. The direct request (REQUEST_IGNORE_BATTERY_OPTIMIZATIONS) is not used.
+     */
+    fun openBatterySettings()
+
     /** Asks for the notification permission, or opens the notification settings when asking is no longer possible. */
     fun allowNotifications()
 

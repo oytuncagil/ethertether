@@ -55,6 +55,7 @@ class TetherService : LifecycleService() {
             ACTION_START -> command("start") { app.controller.start(intent.getStringExtra(EXTRA_PROFILE)) }
             ACTION_TOGGLE -> command("toggle") { app.controller.toggle() }
             ACTION_BOOT -> command("boot") { startAfterBoot() }
+            ACTION_RESTORE -> command("restore") { app.controller.awaitRestore() }
         }
         return START_NOT_STICKY
     }
@@ -120,6 +121,7 @@ class TetherService : LifecycleService() {
         private const val ACTION_START = "io.github.oytuncagil.ethertether.action.START"
         private const val ACTION_TOGGLE = "io.github.oytuncagil.ethertether.action.TOGGLE"
         private const val ACTION_BOOT = "io.github.oytuncagil.ethertether.action.BOOT"
+        private const val ACTION_RESTORE = "io.github.oytuncagil.ethertether.action.RESTORE"
         private const val EXTRA_PROFILE = "profile"
 
         /** Starts the service as a foreground service, optionally with [action]. */
@@ -135,6 +137,9 @@ class TetherService : LifecycleService() {
 
         /** Starts the service after boot; it waits for Shizuku. */
         fun boot(context: Context) = start(context, ACTION_BOOT)
+
+        /** Starts the service while the profile armed before the app ended is restored. */
+        fun restore(context: Context) = start(context, ACTION_RESTORE)
 
         /** The intent of the toggle action, for the widget. */
         fun toggleIntent(context: Context): Intent = Intent(context, TetherService::class.java).setAction(ACTION_TOGGLE)

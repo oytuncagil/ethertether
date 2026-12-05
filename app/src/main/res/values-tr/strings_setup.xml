@@ -54,6 +54,7 @@ Rehberli Shizuku kurulumu ve Shizuku hazırlık mesajları.
     <string name="launch_no_app_settings">Uygulamanın ayarlar sayfası açılamadı. Ayarlar\'da Uygulamalar, EtherTether bölümünden açın.</string>
     <string name="launch_no_tether_settings">Paylaşım ayarları açılamadı. Çoğu telefonda Ayarlar\'da Ağ veya Bağlantılar altında bulunur.</string>
     <string name="launch_no_unused_settings">Kullanılmayan uygulamalar ayarı açılamadı. Ayarlar\'da Uygulamalar, EtherTether bölümünden açın.</string>
+    <string name="launch_no_battery_settings">Pil optimizasyonu ayarları açılamadı. Ayarlar\'da Uygulamalar, EtherTether, Pil bölümünden açın.</string>
     <string name="launch_no_notification_settings">Bildirim ayarları açılamadı. Ayarlar\'da Uygulamalar, EtherTether, Bildirimler bölümünden açın.</string>
     <string name="launch_no_share">Günlüğü alabilen bir uygulama yok. Bunun yerine Kopyala\'yı kullanın.</string>
     <string name="action_back">Geri</string>
