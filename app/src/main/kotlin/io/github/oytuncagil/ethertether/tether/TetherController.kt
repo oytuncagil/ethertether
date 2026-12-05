@@ -68,6 +68,7 @@ class TetherController(
     private val rearmDelaysMs: List<Long> = listOf(2_000, 4_000, 8_000),
     private val restoreWaitMs: Long = 10_000,
     private val phoneNetworks: () -> List<Ipv4Subnet> = { emptyList() },
+    private val limits: () -> TetherLimits = { TetherLimits() },
 ) {
     private val mutableState = MutableStateFlow(TetherState())
     private val mutex = Mutex()
@@ -92,6 +93,10 @@ class TetherController(
     @Volatile
     private var lastInterface: String? = null
 
+    /** [limits] at the last start, to tell whether Data Saver was switched on since. */
+    @Volatile
+    private var limitsAtStart: TetherLimits? = null
+
     /** The current state. */
     val state: StateFlow<TetherState> = mutableState.asStateFlow()
 
@@ -110,10 +115,11 @@ class TetherController(
     /** Waits until the profile armed before the app ended was restored (after an app update, for example). */
     suspend fun awaitRestore() = restoreDone.await()
 
-    /** Checks Shizuku again; returns the result. Call when Shizuku's binder came or went. */
+    /** Checks Shizuku and the [TetherLimits] again; returns Shizuku's readiness. Call when Shizuku's binder came or went. */
     fun refreshReadiness(): EngineReadiness {
         val readiness = readinessCheck()
-        mutableState.update { it.copy(readiness = readiness) }
+        val now = limits()
+        mutableState.update { it.copy(readiness = readiness, limits = now) }
         return readiness
     }
 
@@ -270,6 +276,10 @@ class TetherController(
             // Only a warning: the user may mean it, for example on purpose in an isolated lab.
             log.warn(TAG, "$reason ${profile.id}: the address range overlaps a network the phone uses; devices there may become unreachable")
         }
+        // Named in messages only; Android itself decides whether the start is allowed.
+        val now = state.value.limits.also { limitsAtStart = it }
+        if (now.restricted) log.warn(TAG, "$reason: a device policy does not allow tethering (DISALLOW_CONFIG_TETHERING)")
+        if (now.dataSaver) log.info(TAG, "$reason: Data Saver is on")
         foreground.ensureRunning()
         mutableState.update { it.copy(operation = Operation.STARTING, event = null, profileId = profile.id) }
         var report: EngineReport? = null
@@ -332,7 +342,9 @@ class TetherController(
         val stopped = before.status?.serving != null && status.serving == null
         if (!before.armed || before.operation != null || !stopped) return
         if (status.adapterPresent) {
-            raise(WatchdogEvent.STOPPED_OUTSIDE, before.profileId)
+            // Android ends tethering when Data Saver is switched on, not while it stays on.
+            val dataSaverSwitchedOn = limits().dataSaver && limitsAtStart?.dataSaver == false
+            raise(if (dataSaverSwitchedOn) WatchdogEvent.DATA_SAVER else WatchdogEvent.STOPPED_OUTSIDE, before.profileId)
             mutableState.update { it.copy(armed = false) }
             return
         }

@@ -46,6 +46,7 @@ class TetherControllerTest {
     private var settingsStore = FakeSettings()
     private val log = EventLog(file = null) { 0L }
     private var phoneNetworks = emptyList<Ipv4Subnet>()
+    private var limits = TetherLimits()
 
     private fun TestScope.controller(settings: Settings = Settings(loaded = true)) = TetherController(
         engine = engine,
@@ -58,6 +59,7 @@ class TetherControllerTest {
         scope = backgroundScope,
         restoreWaitMs = 1_000,
         phoneNetworks = { phoneNetworks },
+        limits = { limits },
     )
 
     @Test
@@ -153,6 +155,43 @@ class TetherControllerTest {
         assertEquals(WatchdogEvent.STOPPED_OUTSIDE, controller.state.value.event)
         assertEquals(listOf(WatchdogEvent.STOPPED_OUTSIDE), alerts)
         assertFalse(controller.state.value.armed)
+    }
+
+    @Test
+    fun aStopRightAfterDataSaverWasSwitchedOnNamesDataSaver() = runTest {
+        val controller = controller()
+        controller.start()
+        runCurrent()
+        limits = TetherLimits(dataSaver = true)
+        engine.push(idleStatus())
+        runCurrent()
+        assertEquals(WatchdogEvent.DATA_SAVER, controller.state.value.event)
+        assertEquals(listOf(WatchdogEvent.DATA_SAVER), alerts)
+        assertFalse(controller.state.value.armed)
+    }
+
+    @Test
+    fun dataSaverThatWasAlreadyOnIsNotBlamedForAStop() = runTest {
+        limits = TetherLimits(dataSaver = true)
+        val controller = controller()
+        controller.start()
+        runCurrent()
+        assertTrue("Data Saver never blocks a start", controller.state.value.serving)
+        engine.push(idleStatus())
+        runCurrent()
+        assertEquals(WatchdogEvent.STOPPED_OUTSIDE, controller.state.value.event)
+    }
+
+    @Test
+    fun aDevicePolicyIsNamedButTheStartIsStillSent() = runTest {
+        limits = TetherLimits(restricted = true)
+        engine.startOutcome = Outcome.Failed(FailureReason.RESULT_CODE, 3)
+        val controller = controller()
+        controller.start()
+        runCurrent()
+        assertEquals("Android decides, not EtherTether", 1, engine.started.size)
+        assertTrue(controller.state.value.limits.restricted)
+        assertTrue(log.entries.value.any { it.level == LogLevel.WARNING && "DISALLOW_CONFIG_TETHERING" in it.message })
     }
 
     @Test

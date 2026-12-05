@@ -90,6 +90,7 @@ object Notifications {
             WatchdogEvent.REARM_FAILED -> R.string.alert_rearm_failed to R.string.alert_rearm_failed_text
             WatchdogEvent.SHIZUKU_NOT_STARTED -> R.string.alert_shizuku_not_started to R.string.alert_shizuku_not_started_text
             WatchdogEvent.STOPPED_WITHOUT_SHIZUKU -> R.string.alert_stopped_outside to R.string.alert_stopped_without_shizuku_text
+            WatchdogEvent.DATA_SAVER -> R.string.alert_data_saver to R.string.alert_data_saver_text
         }
         val notification = NotificationCompat.Builder(context, CHANNEL_ALERTS)
             .setSmallIcon(R.drawable.ic_notification)

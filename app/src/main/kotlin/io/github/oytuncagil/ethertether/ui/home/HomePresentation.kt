@@ -45,7 +45,7 @@ data class HomeMessage(
 
 /**
  * The one most important message for [state], or null when everything is fine. Order: a state
- * that Shizuku's stop made unknown, Shizuku not ready, a watchdog event, the engine unreachable, a failed start or stop, waiting for the
+ * that Shizuku's stop made unknown, Shizuku not ready, a device policy against tethering, a watchdog event, the engine unreachable, a failed start or stop, waiting for the
  * adapter, then the notes of a successful start.
  */
 fun homeMessage(state: TetherState): HomeMessage? {
@@ -63,6 +63,10 @@ fun homeMessage(state: TetherState): HomeMessage? {
     if (readiness != null && readiness != EngineReadiness.Ready) {
         val action = if (readiness == EngineReadiness.PermissionRequired) HomeAction.GRANT else HomeAction.SETUP
         return HomeMessage(readiness.message(), action)
+    }
+    if (state.limits.restricted && !state.active) {
+        // Android refuses every start (error 3) while a device policy forbids tethering.
+        return HomeMessage(Message(UiText(R.string.home_restricted), UiText(R.string.home_restricted_next), Tone.ACTION), null)
     }
     if (state.event == WatchdogEvent.ADAPTER_REMOVED && state.status?.adapterPresent == true && !state.active) {
         // Removing the adapter ended tethering; now that it is back, offer to start again.
@@ -90,6 +94,7 @@ fun WatchdogEvent.message(): Message = when (this) {
     WatchdogEvent.REARM_FAILED -> Message(UiText(R.string.alert_rearm_failed), UiText(R.string.event_rearm_failed_next), Tone.ACTION)
     WatchdogEvent.SHIZUKU_NOT_STARTED -> Message(UiText(R.string.alert_shizuku_not_started), UiText(R.string.event_shizuku_not_started_next), Tone.ACTION)
     WatchdogEvent.STOPPED_WITHOUT_SHIZUKU -> Message(UiText(R.string.alert_stopped_outside), UiText(R.string.event_stopped_without_shizuku_next), Tone.ACTION)
+    WatchdogEvent.DATA_SAVER -> Message(UiText(R.string.alert_data_saver), UiText(R.string.event_data_saver_next), Tone.ACTION)
 }
 
 /** The big state word of the status card. */

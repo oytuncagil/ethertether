@@ -44,6 +44,8 @@ Bildschirme: Start, Profile, Protokoll, Einstellungen, Info, Einführung, Benach
     <string name="home_unknown">Shizuku wurde beendet, daher kann EtherTether das Ethernet-Tethering weder sehen noch beenden. Es kann noch aktiv sein.</string>
     <string name="home_unknown_serving">Shizuku wurde beendet. Laut Android läuft das Ethernet-Tethering noch, aber EtherTether kann es erst wieder beenden oder ändern, wenn Shizuku läuft.</string>
     <string name="home_unknown_next">Starten Sie Shizuku erneut und tippen Sie auf Beenden, falls das Tethering aktiv ist. Oder schalten Sie das Ethernet-Tethering in den Android-Einstellungen aus.</string>
+    <string name="home_restricted">Eine Geräterichtlinie erlaubt auf diesem Telefon kein Tethering, daher lehnt Android jeden Start ab.</string>
+    <string name="home_restricted_next">Sie wird von der Person oder Stelle festgelegt, die das Telefon verwaltet, zum Beispiel über ein Arbeitsprofil, eine Organisation oder eine Kindersicherung. EtherTether kann sie nicht ändern.</string>
     <string name="home_adapter_back">Der Adapter ist wieder da.</string>
     <string name="home_adapter_back_next">Das Entfernen hat das Tethering beendet. Tippen Sie auf Starten, um ihn wieder zu bedienen.</string>
     <string name="home_started_with_notes">Tethering gestartet.</string>
@@ -63,11 +65,14 @@ Bildschirme: Start, Profile, Protokoll, Einstellungen, Info, Einführung, Benach
     <string name="alert_shizuku_not_started">Shizuku wurde nicht gestartet</string>
     <string name="alert_shizuku_not_started_text">Nach Neustart starten hat %1$s nicht bereitgehalten, weil Shizuku in den fünf Minuten nach dem Neustart nicht lief. Starten Sie Shizuku und öffnen Sie dann EtherTether.</string>
     <string name="alert_stopped_without_shizuku_text">Das Tethering für %1$s wurde beendet, während Shizuku nicht lief: Der Adapter wurde entfernt oder das Tethering an anderer Stelle ausgeschaltet.</string>
+    <string name="alert_data_saver">Datensparmodus hat das Tethering beendet</string>
+    <string name="alert_data_saver_text">Android beendet das Tethering für %1$s, wenn der Datensparmodus eingeschaltet wird.</string>
     <string name="event_adapter_removed_next">Schließen Sie den Adapter wieder an und tippen Sie auf Starten. Aktivieren Sie Bereit halten in den Einstellungen, damit das automatisch geschieht.</string>
     <string name="event_stopped_outside_next">Tippen Sie auf Starten, um es wieder einzuschalten.</string>
     <string name="event_rearm_failed_next">Prüfen Sie, ob Shizuku läuft, und tippen Sie dann auf Starten. Details stehen im Protokoll.</string>
     <string name="event_shizuku_not_started_next">Starten Sie Shizuku und tippen Sie dann auf Starten.</string>
     <string name="event_stopped_without_shizuku_next">Tippen Sie auf Starten, um es wieder einzuschalten; dafür muss Shizuku laufen.</string>
+    <string name="event_data_saver_next">Tippen Sie auf Starten, um es wieder einzuschalten, oder schalten Sie vorher den Datensparmodus aus.</string>
 
     <!-- Profile -->
     <string name="profiles_title">Profile</string>
