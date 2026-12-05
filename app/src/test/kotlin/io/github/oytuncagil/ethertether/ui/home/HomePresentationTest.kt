@@ -14,6 +14,7 @@ import io.github.oytuncagil.ethertether.engine.InterfaceInfo
 import io.github.oytuncagil.ethertether.engine.Outcome
 import io.github.oytuncagil.ethertether.engine.ServingScope
 import io.github.oytuncagil.ethertether.tether.Operation
+import io.github.oytuncagil.ethertether.tether.TetherLimits
 import io.github.oytuncagil.ethertether.tether.TetherState
 import io.github.oytuncagil.ethertether.tether.WatchdogEvent
 import io.github.oytuncagil.ethertether.testing.idleStatus
@@ -150,6 +151,23 @@ class HomePresentationTest {
         assertEquals(UiText(R.string.home_unknown_serving), homeMessage(away)?.message?.title)
         assertEquals(HomeAction.TETHER_SETTINGS, homeMessage(away)?.secondary)
         assertTrue(statusLines(away, null).contains(UiText(R.string.home_line_interface, listOf("eth0", UiText(R.string.scope_local)))))
+    }
+
+    @Test
+    fun aDevicePolicyAgainstTetheringIsNamedUntilSomethingRuns() {
+        val restricted = ready.copy(limits = TetherLimits(restricted = true))
+        assertEquals(UiText(R.string.home_restricted), homeMessage(restricted)?.message?.title)
+        val failed = restricted.copy(lastReport = EngineReport(Outcome.Failed(FailureReason.RESULT_CODE, 3)))
+        assertEquals("instead of the general error 3", UiText(R.string.home_restricted), homeMessage(failed)?.message?.title)
+        assertNull(homeMessage(restricted.copy(armed = true, status = servingStatus())))
+        assertNull("Data Saver alone is no message", homeMessage(ready.copy(limits = TetherLimits(dataSaver = true))))
+    }
+
+    @Test
+    fun aStopByDataSaverSaysSo() {
+        val message = homeMessage(ready.copy(event = WatchdogEvent.DATA_SAVER, status = idleStatus()))
+        assertEquals(UiText(R.string.alert_data_saver), message?.message?.title)
+        assertEquals(UiText(R.string.event_data_saver_next), message?.message?.next)
     }
 
     @Test

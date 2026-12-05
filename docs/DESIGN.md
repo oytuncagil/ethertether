@@ -115,7 +115,7 @@ Without a privileged identity there is no way to do this. Android lets no ordina
 | Phone makers restrict Ethernet tethering or rename interfaces | Adapter not usable | Clear error with the next step; compatibility matrix with evidence only |
 | Unplugging the adapter stops tethering | Unexpected stop | Watchdog message and alert; keep armed sends the request again |
 | Entitlement exemption refused on Android 11 to 15 with older Tethering modules | Carrier prompt or failure on mobile data | Retry without the exemption; local only by default; errors 11 and 13 explained |
-| Data Saver or a tethering restriction disables Ethernet tethering | Start fails | Detected and explained with the next step |
+| Data Saver or a tethering restriction disables Ethernet tethering | Switching Data Saver on ends tethering (a start while it is on is not refused in the Android source); a device policy (`DISALLOW_CONFIG_TETHERING`) ends tethering and makes every start fail with error 3 | Both are read without Shizuku and named, never used to block a start: a stop right after Data Saver was switched on gets its own message and alert, and a device policy is named on home instead of the general error 3 |
 | Vendor framework changes (for example a Samsung crash inside callback registration) | Crash or missing status | Every hidden call is guarded; the engine carries on without events |
 | No Shizuku on the phone | The app cannot work until it runs | Guided setup; the app says that Shizuku must be started again after every reboot |
 | Google developer verification from 2027 | Harder installs and updates outside Play | Registration steps in [DEVELOPER_VERIFICATION.md](DEVELOPER_VERIFICATION.md) |

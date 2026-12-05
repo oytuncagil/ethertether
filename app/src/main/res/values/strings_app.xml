@@ -44,6 +44,8 @@ Screens: home, profiles, log, settings, about, onboarding, notification, tile, w
     <string name="home_unknown">Shizuku stopped, so EtherTether cannot see or stop Ethernet tethering. It may still be on.</string>
     <string name="home_unknown_serving">Shizuku stopped. Android reports that Ethernet tethering still serves, but EtherTether cannot stop or change it until Shizuku runs again.</string>
     <string name="home_unknown_next">Start Shizuku again, then tap Stop if tethering is on. Or turn Ethernet tethering off in Android\'s settings.</string>
+    <string name="home_restricted">A device policy does not allow tethering on this phone, so Android refuses every start.</string>
+    <string name="home_restricted_next">It is set by whoever manages the phone, for example a work profile, an organization or parental controls. EtherTether cannot change it.</string>
     <string name="home_adapter_back">The adapter is back.</string>
     <string name="home_adapter_back_next">Removing it ended tethering. Tap Start to serve it again.</string>
     <string name="home_started_with_notes">Tethering started.</string>
@@ -63,11 +65,14 @@ Screens: home, profiles, log, settings, about, onboarding, notification, tile, w
     <string name="alert_shizuku_not_started">Shizuku did not start</string>
     <string name="alert_shizuku_not_started_text">Start after restart did not arm %1$s, because Shizuku did not run within five minutes after the restart. Start Shizuku, then open EtherTether.</string>
     <string name="alert_stopped_without_shizuku_text">Tethering for %1$s stopped while Shizuku was not running: the adapter was removed, or tethering was turned off elsewhere.</string>
+    <string name="alert_data_saver">Data Saver ended tethering</string>
+    <string name="alert_data_saver_text">Android ends tethering for %1$s when Data Saver is turned on.</string>
     <string name="event_adapter_removed_next">Plug the adapter in again and tap Start. Turn on Keep armed in Settings to do this by itself.</string>
     <string name="event_stopped_outside_next">Tap Start to turn it on again.</string>
     <string name="event_rearm_failed_next">Check that Shizuku runs, then tap Start. The log has the details.</string>
     <string name="event_shizuku_not_started_next">Start Shizuku, then tap Start.</string>
     <string name="event_stopped_without_shizuku_next">Tap Start to turn it on again; that needs Shizuku running.</string>
+    <string name="event_data_saver_next">Tap Start to turn it on again, or turn Data Saver off first.</string>
 
     <!-- Profiles -->
     <string name="profiles_title">Profiles</string>

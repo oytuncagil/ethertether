@@ -259,7 +259,7 @@ Turn on Settings, Developer, **Developer switch** and open **the debug screen**.
 
 1. While "On" (local only), turn on airplane mode: still "On", the cable device still reaches the phone. If Wi-Fi goes off with it, Shizuku (wireless debugging) stops too; EtherTether then shows the unknown state from H9.
 2. Battery saver on: still "On"; with keep armed, pulling and plugging the adapter brings it back.
-3. Data Saver on: Android stops tethering and EtherTether reports "Ethernet tethering stopped". Note what **Start** does with Data Saver on. Turn it off.
+3. Data Saver on: Android stops tethering and EtherTether reports "Data Saver ended tethering" (message and alert). Tap **Start** with Data Saver still on and note whether it serves (the Android source does not refuse it). Turn it off.
 
 ### R7 Security
 

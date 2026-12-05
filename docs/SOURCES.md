@@ -229,6 +229,7 @@ Accessed 2026-12-05.
 | https://android.googlesource.com/platform/packages/modules/Connectivity/+/refs/heads/android16-release/Tethering/common/TetheringLib/src/android/net/TetheringManager.java | The action and extra names (`tetherArray`, `android.net.extra.ACTIVE_LOCAL_ONLY`) |
 | https://android.googlesource.com/platform/packages/modules/Connectivity/+/refs/heads/android16-release/Tethering/AndroidManifest.xml | The tethering service runs under `android.uid.networkstack`, so the receiver is exported |
 | https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android16-release/core/res/AndroidManifest.xml | `android.net.conn.TETHER_STATE_CHANGED` is a protected broadcast: only the system sends it |
+| https://android.googlesource.com/platform/packages/modules/Connectivity/+/refs/heads/android16-release/Tethering/src/com/android/networkstack/tethering/Tethering.java (`handleDataSaverChanged`, `UserRestrictionActionListener`, `isTetheringAllowed`) | Data Saver ends tethering only when it is switched on; the device policy ends it and empties the supported types (error 3) |
 | Android SDK platform 37.1 (`android.jar`) | `Build.VERSION.SDK_INT_FULL`, `Build.getMinorSdkVersion`, `PackageManager.MATCH_APEX` for the header of an exported log |
 
 ## Releases and listings

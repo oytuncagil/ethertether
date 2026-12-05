@@ -28,6 +28,7 @@ import io.github.oytuncagil.ethertether.tether.TetherController
 import io.github.oytuncagil.ethertether.tether.TetherService
 import io.github.oytuncagil.ethertether.tether.TetherTileService
 import io.github.oytuncagil.ethertether.tether.TetherWidget
+import io.github.oytuncagil.ethertether.tether.readTetherLimits
 import io.github.oytuncagil.ethertether.ui.common.displayName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -110,6 +111,7 @@ class EtherTetherApplication : Application() {
             alerts = { event, profileId -> Notifications.alert(this, event, profileName(profileId)) },
             scope = appScope,
             phoneNetworks = { phoneNetworks(this) },
+            limits = { readTetherLimits(this) },
         )
         Notifications.createChannels(this)
         watchShizuku()

@@ -18,6 +18,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - Settings point to Android's battery optimization page when keep armed or start after restart is on and the system may still stop EtherTether.
 - An exported log starts with the EtherTether, Android, tethering module and Shizuku versions, the phone model and the automation settings, for bug reports. A new issue form collects compatibility reports.
 - A long press on the Quick Settings tile opens the app.
+- When tethering stops right after Data Saver was switched on, the message and alert name Data Saver. When a device policy does not allow tethering, home says so instead of showing the general error 3. Neither ever blocks a start.
 - Every start, also from the tile, the widget, keep armed and start after restart, warns in the log when the profile's address range overlaps a network the phone uses.
 
 ### Fixed

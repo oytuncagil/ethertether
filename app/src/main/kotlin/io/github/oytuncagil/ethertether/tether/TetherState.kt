@@ -28,6 +28,9 @@ enum class WatchdogEvent {
 
     /** Android's broadcast showed Ethernet tethering ending while Shizuku was away. */
     STOPPED_WITHOUT_SHIZUKU,
+
+    /** Tethering stopped right after Data Saver was switched on, which makes Android end it. */
+    DATA_SAVER,
 }
 
 /**
@@ -49,6 +52,7 @@ enum class WatchdogEvent {
  * @property waitingForShizuku true while start after restart waits for Shizuku
  * @property systemServing while [statusUnknown]: the Ethernet interface and scope that Android's
  *   own broadcast reports serving (read without Shizuku), or null when it reports none
+ * @property limits Data Saver and a device policy against tethering, read with the readiness
  */
 data class TetherState(
     val readiness: EngineReadiness? = null,
@@ -64,6 +68,7 @@ data class TetherState(
     val resumeProfileId: String? = null,
     val waitingForShizuku: Boolean = false,
     val systemServing: Pair<String, ServingScope>? = null,
+    val limits: TetherLimits = TetherLimits(),
 ) {
     /** True when Android reports Ethernet tethering as serving. */
     val serving: Boolean get() = status?.serving != null
