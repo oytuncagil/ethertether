@@ -165,6 +165,7 @@ Turn on Settings, Developer, **Developer switch** and open **the debug screen**.
 2. Expected: state "Unknown", the message "Shizuku stopped, so EtherTether cannot see or stop Ethernet tethering. It may still be on." with **Set up Shizuku** and **Open tethering settings**.
 3. **Open tethering settings** opens Android's own tethering page (not a chooser, not another app).
 4. Start Shizuku and come back: the real state instead of "Unknown"; **Stop** works if it is on.
+5. Again with **Keep armed** on: start, stop Shizuku, start it again. Expected: the notification comes back, the log has "Shizuku back: ... still serving, watching it again", and pulling and plugging the adapter arms again by itself.
 
 ### H10 Home-screen widget
 

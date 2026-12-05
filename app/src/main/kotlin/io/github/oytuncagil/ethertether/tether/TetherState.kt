@@ -37,6 +37,8 @@ enum class WatchdogEvent {
  * @property rearming true while keep armed tries to start again after the adapter was removed
  * @property statusUnknown true after Shizuku stopped while tethering ran or was armed: Android may
  *   still serve, but EtherTether can neither see nor stop it until Shizuku runs again
+ * @property resumeProfileId the profile that was armed when Shizuku stopped; it is watched or armed
+ *   again when Shizuku runs again, unless the user starts or stops before that
  */
 data class TetherState(
     val readiness: EngineReadiness? = null,
@@ -49,6 +51,7 @@ data class TetherState(
     val event: WatchdogEvent? = null,
     val rearming: Boolean = false,
     val statusUnknown: Boolean = false,
+    val resumeProfileId: String? = null,
 ) {
     /** True when Android reports Ethernet tethering as serving. */
     val serving: Boolean get() = status?.serving != null
