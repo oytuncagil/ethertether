@@ -55,8 +55,8 @@ data class OnboardingActions(
 private const val PAGES = 4
 
 /**
- * First-run guide in five pages: what EtherTether does, Shizuku with wireless debugging, Sui and
- * root, testing the adapter, and done. Skip is always available; Settings can show it again.
+ * First-run guide in four pages: what EtherTether does, Shizuku with wireless debugging, testing
+ * the adapter, and done. Skip is always available; Settings can show it again.
  */
 @Composable
 fun OnboardingScreen(state: TetherState, actions: OnboardingActions) {

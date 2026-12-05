@@ -6,8 +6,11 @@ package io.github.oytuncagil.ethertether.tether
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
+import android.service.quicksettings.TileService
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.oytuncagil.ethertether.MainActivity
 import io.github.oytuncagil.ethertether.R
 import io.github.oytuncagil.ethertether.backend.EngineReadiness
 import io.github.oytuncagil.ethertether.engine.ServingScope
@@ -80,6 +83,13 @@ class SurfacesTest {
             assertEquals(Notifications.CHANNEL_ALERTS, shown.channelId)
             assertTrue(shown.extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains("Car"))
         }
+    }
+
+    @Test
+    fun aLongPressOnTheTileOpensTheApp() {
+        val intent = Intent(TileService.ACTION_QS_TILE_PREFERENCES).setPackage(context.packageName)
+        val match = context.packageManager.queryIntentActivities(intent, 0).single().activityInfo
+        assertEquals(MainActivity::class.java.name, match.name)
     }
 
     @Test

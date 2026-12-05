@@ -73,16 +73,16 @@ class MainActivity : ComponentActivity(), Platform {
         app.appScope.launch { app.controller.refreshAdapter() }
     }
 
-    override fun openUrl(url: String) = launch(Intent(Intent.ACTION_VIEW, url.toUri()), R.string.setup_no_browser)
+    override fun openUrl(url: String) = launch(Intent(Intent.ACTION_VIEW, url.toUri()), getString(R.string.launch_no_browser, url))
 
     override fun openShizuku() {
-        packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE)?.let { launch(it, R.string.setup_no_settings) }
+        packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE)?.let { launch(it, getString(R.string.launch_no_shizuku)) }
     }
 
-    override fun openDeveloperOptions() = launch(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS), R.string.setup_no_settings)
+    override fun openDeveloperOptions() = launch(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS), getString(R.string.setup_no_settings))
 
     override fun openAppSettings() =
-        launch(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri()), R.string.setup_no_settings)
+        launch(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri()), getString(R.string.launch_no_app_settings))
 
     /**
      * Android's Settings app handles the tethering page with this action, but there is no public
@@ -90,13 +90,13 @@ class MainActivity : ComponentActivity(), Platform {
      */
     override fun openTetherSettings() {
         val page = systemPage(Intent(TETHER_SETTINGS)) ?: systemPage(Intent(Settings.ACTION_WIRELESS_SETTINGS)) ?: Intent(Settings.ACTION_WIRELESS_SETTINGS)
-        launch(page, R.string.setup_no_settings)
+        launch(page, getString(R.string.launch_no_tether_settings))
     }
 
     /** The documented page for permissions of unused apps (Intent.ACTION_AUTO_REVOKE_PERMISSIONS, Android 11). */
     override fun openUnusedAppSettings() {
         val page = Intent(Intent.ACTION_AUTO_REVOKE_PERMISSIONS, "package:$packageName".toUri())
-        launch(systemPage(page) ?: page, R.string.setup_no_settings)
+        launch(systemPage(page) ?: page, getString(R.string.launch_no_unused_settings))
     }
 
     /**
@@ -120,7 +120,7 @@ class MainActivity : ComponentActivity(), Platform {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
             return
         }
-        launch(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName), R.string.setup_no_settings)
+        launch(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName), getString(R.string.launch_no_notification_settings))
     }
 
     override fun requestNotificationsIfNeeded() {
@@ -153,10 +153,11 @@ class MainActivity : ComponentActivity(), Platform {
             .putExtra(Intent.EXTRA_SUBJECT, file.name)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         app.log.info("log", "exported ${entries.size} entries")
-        launch(Intent.createChooser(send, getString(R.string.log_export)), R.string.setup_no_settings)
+        launch(Intent.createChooser(send, getString(R.string.log_export)), getString(R.string.launch_no_share))
     }
 
-    private fun launch(intent: Intent, failure: Int) {
+    /** Starts [intent]; shows [failure] when no app answers it. */
+    private fun launch(intent: Intent, failure: String) {
         try {
             startActivity(intent)
         } catch (_: ActivityNotFoundException) {

@@ -20,6 +20,7 @@ import io.github.oytuncagil.ethertether.data.DataStoreSettings
 import io.github.oytuncagil.ethertether.data.EventLog
 import io.github.oytuncagil.ethertether.data.ProfileStore
 import io.github.oytuncagil.ethertether.data.SettingsStore
+import io.github.oytuncagil.ethertether.data.phoneNetworks
 import io.github.oytuncagil.ethertether.tether.AdapterChanges
 import io.github.oytuncagil.ethertether.tether.Notifications
 import io.github.oytuncagil.ethertether.tether.TetherController
@@ -107,6 +108,7 @@ class EtherTetherApplication : Application() {
             foreground = ::ensureServiceRunning,
             alerts = { event, profileId -> Notifications.alert(this, event, profileName(profileId)) },
             scope = appScope,
+            phoneNetworks = { phoneNetworks(this) },
         )
         Notifications.createChannels(this)
         watchShizuku()
