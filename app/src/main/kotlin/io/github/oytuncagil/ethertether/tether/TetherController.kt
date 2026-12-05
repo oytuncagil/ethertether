@@ -19,6 +19,7 @@ import io.github.oytuncagil.ethertether.model.Profile
 import io.github.oytuncagil.ethertether.model.ValidationResult
 import io.github.oytuncagil.ethertether.model.ValidationWarning
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -80,16 +81,26 @@ class TetherController(
     @Volatile
     private var runningStart: Job? = null
 
+    /** Completes once the profile armed before the app ended was restored, or found nothing to restore. */
+    private val restoreDone = CompletableDeferred<Unit>()
+
     /** The current state. */
     val state: StateFlow<TetherState> = mutableState.asStateFlow()
 
     init {
         scope.launch { engine.statusUpdates.collect(::onStatus) }
         scope.launch {
-            restoreArmed()
+            try {
+                restoreArmed()
+            } finally {
+                restoreDone.complete(Unit)
+            }
             rememberArmed()
         }
     }
+
+    /** Waits until the profile armed before the app ended was restored (after an app update, for example). */
+    suspend fun awaitRestore() = restoreDone.await()
 
     /** Checks Shizuku again; returns the result. Call when Shizuku's binder came or went. */
     fun refreshReadiness(): EngineReadiness {
@@ -105,11 +116,20 @@ class TetherController(
      */
     suspend fun startAfterBoot(shizukuChanges: Flow<Int>, waitMs: Long): Boolean {
         log.info(TAG, "boot: waiting for Shizuku")
-        val ready = withTimeoutOrNull(waitMs) { shizukuChanges.first { refreshReadiness() == EngineReadiness.Ready } }
+        mutableState.update { it.copy(waitingForShizuku = true) }
+        val ready = try {
+            withTimeoutOrNull(waitMs) { shizukuChanges.first { refreshReadiness() == EngineReadiness.Ready } }
+        } finally {
+            mutableState.update { it.copy(waitingForShizuku = false) }
+        }
         if (ready == null) {
             log.warn(TAG, "boot: Shizuku did not become ready; not starting")
+            mutableState.update { it.copy(event = WatchdogEvent.SHIZUKU_NOT_STARTED) }
+            // Part of start after restart, which the user turned on, so not behind the switch for stop alerts.
+            alerts.show(WatchdogEvent.SHIZUKU_NOT_STARTED, profiles.profiles.value.selected?.id)
             return false
         }
+        log.info(TAG, "boot: Shizuku ready")
         start()
         return true
     }

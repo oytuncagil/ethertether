@@ -54,6 +54,7 @@ Guided Shizuku setup and the Shizuku readiness messages.
     <string name="launch_no_app_settings">The app\'s settings page could not be opened. Open it from Settings, Apps, EtherTether.</string>
     <string name="launch_no_tether_settings">The tethering settings could not be opened. Most phones have them in Settings under Network or Connections.</string>
     <string name="launch_no_unused_settings">The setting for unused apps could not be opened. Open it from Settings, Apps, EtherTether.</string>
+    <string name="launch_no_battery_settings">The battery optimization settings could not be opened. Open them from Settings, Apps, EtherTether, Battery.</string>
     <string name="launch_no_notification_settings">The notification settings could not be opened. Open them from Settings, Apps, EtherTether, Notifications.</string>
     <string name="launch_no_share">No app can receive the log. Use Copy instead.</string>
     <string name="action_back">Back</string>

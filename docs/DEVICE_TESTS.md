@@ -148,9 +148,9 @@ Turn on Settings, Developer, **Developer switch** and open **the debug screen**.
 ### H7 Start after restart
 
 1. Settings: **Start after restart** on. (Shizuku 13.6 and later can start by itself on a trusted Wi-Fi on Android 13 to 16, not on Android 17 QPR2 and later; otherwise start it by hand.)
-2. Restart the phone, unlock, start Shizuku within five minutes if it did not start by itself.
-3. Expected: the notification "Waiting for the adapter" (or "On" with the adapter in); the log has "boot: waiting for Shizuku" and a start line.
-4. Repeat without starting Shizuku. Expected after five minutes: no notification, and the log says "Shizuku did not become ready; not starting".
+2. Restart the phone and unlock. Expected while Shizuku is not running: the notification "Waiting for Shizuku"; tapping it opens EtherTether.
+3. Start Shizuku within five minutes if it did not start by itself. Expected: the notification "Waiting for the adapter" (or "On" with the adapter in); the log has "boot: waiting for Shizuku", "boot: Shizuku ready" and a start line.
+4. Repeat without starting Shizuku. Expected after five minutes: the waiting notification ends, the alert "Shizuku did not start" appears (also with **Alert when tethering stops** off), home shows the same message, and the log says "Shizuku did not become ready; not starting".
 
 ### H8 Quick Settings tile
 
@@ -297,12 +297,13 @@ The release build has another application ID than the debug build (no `.debug`),
 
 1. Install the new version over the previous one. Expected: Android offers **Update**, not a new app; profiles and settings are kept.
 2. **About** shows the new version; start and stop as in H1.
+3. Start a profile, then install the new version over it without opening EtherTether afterwards. Expected (from 1.1 on): the notification comes back by itself within seconds, and the log has "updated while armed, restoring" and "restore: ... still serving, watching it again".
 
 ### V4 Obtainium
 
 1. Install Obtainium (github.com/ImranR98/Obtainium/releases). In Obtainium, tap **Add app** and enter `https://github.com/oytuncagil/ethertether`.
 2. Expected: Obtainium lists EtherTether with the current version and recognises the installed copy.
-3. At the next release: Obtainium shows the update and installs it in place.
+3. At the next release: Obtainium shows the update and installs it in place; a profile that was armed stays armed (as in V3 step 3).
 
 ### V5 Store texts and images
 

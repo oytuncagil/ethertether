@@ -42,6 +42,7 @@ import io.github.oytuncagil.ethertether.ui.result.message
  * What the settings screen shows besides the [Settings] themselves.
  *
  * @property unusedAppRestricted true when Android may remove the app's permissions after months without use
+ * @property batteryRestricted true when Android's battery optimization applies to the app
  */
 data class SettingsExtras(
     val readiness: EngineReadiness?,
@@ -49,6 +50,7 @@ data class SettingsExtras(
     val notificationsAllowed: Boolean,
     val language: String,
     val unusedAppRestricted: Boolean = false,
+    val batteryRestricted: Boolean = false,
 )
 
 /** Callbacks of the settings screen. */
@@ -61,6 +63,7 @@ data class SettingsActions(
     val onAllowNotifications: () -> Unit = {},
     val onOpenAppSettings: () -> Unit = {},
     val onOpenUnusedAppSettings: () -> Unit = {},
+    val onOpenBatterySettings: () -> Unit = {},
     val onOpenDebug: () -> Unit = {},
     val onShowIntro: () -> Unit = {},
 )
@@ -102,6 +105,10 @@ private fun AutomationSection(settings: Settings, extras: SettingsExtras, action
     if ((settings.keepArmed || settings.startAtBoot) && extras.unusedAppRestricted) {
         Text(stringResource(R.string.settings_unused_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
         FilledTonalButton(onClick = actions.onOpenUnusedAppSettings, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.settings_unused_open)) }
+    }
+    if ((settings.keepArmed || settings.startAtBoot) && extras.batteryRestricted) {
+        Text(stringResource(R.string.settings_battery_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
+        FilledTonalButton(onClick = actions.onOpenBatterySettings, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.settings_battery_open)) }
     }
 }
 

@@ -87,6 +87,7 @@ fun WatchdogEvent.message(): Message = when (this) {
     WatchdogEvent.ADAPTER_REMOVED -> Message(UiText(R.string.alert_adapter_removed), UiText(R.string.event_adapter_removed_next), Tone.ACTION)
     WatchdogEvent.STOPPED_OUTSIDE -> Message(UiText(R.string.alert_stopped_outside), UiText(R.string.event_stopped_outside_next), Tone.ACTION)
     WatchdogEvent.REARM_FAILED -> Message(UiText(R.string.alert_rearm_failed), UiText(R.string.event_rearm_failed_next), Tone.ACTION)
+    WatchdogEvent.SHIZUKU_NOT_STARTED -> Message(UiText(R.string.alert_shizuku_not_started), UiText(R.string.event_shizuku_not_started_next), Tone.ACTION)
 }
 
 /** The big state word of the status card. */

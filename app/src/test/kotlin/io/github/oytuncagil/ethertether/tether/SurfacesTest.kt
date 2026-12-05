@@ -49,6 +49,24 @@ class SurfacesTest {
         assertEquals(R.string.notification_on, Notifications.ongoingTitle(ready.copy(status = servingStatus())))
         assertEquals(R.string.notification_rearming, Notifications.ongoingTitle(ready.copy(rearming = true)))
         assertEquals(R.string.notification_waiting, Notifications.ongoingTitle(ready.copy(armed = true)))
+        assertEquals(R.string.notification_waiting_shizuku, Notifications.ongoingTitle(TetherState(waitingForShizuku = true)))
+    }
+
+    @Test
+    fun whileStartAfterRestartWaitsTheNotificationNamesShizuku() {
+        Notifications.createChannels(context)
+        val extras = Notifications.ongoing(context, TetherState(waitingForShizuku = true), "Car").extras
+        assertEquals("Waiting for Shizuku", extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertTrue(extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains("Tap to open EtherTether"))
+    }
+
+    @Test
+    fun anAppUpdateReachesTheBootReceiver() {
+        listOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED).forEach { action ->
+            // WorkManager, which Glance brings, listens for the restart too.
+            val receivers = context.packageManager.queryBroadcastReceivers(Intent(action).setPackage(context.packageName), 0).map { it.activityInfo.name }
+            assertTrue("$action reaches $receivers", BootReceiver::class.java.name in receivers)
+        }
     }
 
     @Test

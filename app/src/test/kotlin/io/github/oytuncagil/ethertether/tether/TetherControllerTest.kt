@@ -472,6 +472,50 @@ class TetherControllerTest {
     }
 
     @Test
+    fun whileStartAfterRestartWaitsTheStateSaysSo() = runTest {
+        readiness = EngineReadiness.ShizukuNotRunning
+        val controller = controller()
+        val shizukuChanges = MutableStateFlow(0)
+        val boot = async { controller.startAfterBoot(shizukuChanges, waitMs = 60_000) }
+        runCurrent()
+        assertTrue(controller.state.value.waitingForShizuku)
+        readiness = EngineReadiness.Ready
+        shizukuChanges.value = 1
+        runCurrent()
+        assertTrue(boot.await())
+        assertFalse(controller.state.value.waitingForShizuku)
+        assertTrue(alerts.isEmpty())
+    }
+
+    @Test
+    fun whenShizukuNeverComesAfterARestartTheUserIsTold() = runTest {
+        readiness = EngineReadiness.ShizukuNotRunning
+        // Even with the stop alerts turned off: the user turned on start after restart.
+        val controller = controller(Settings(loaded = true, alertOnExternalStop = false))
+        val boot = async { controller.startAfterBoot(MutableStateFlow(0), waitMs = 60_000) }
+        advanceTimeBy(61_000)
+        assertFalse(boot.await())
+        assertEquals(listOf(WatchdogEvent.SHIZUKU_NOT_STARTED), alerts)
+        assertEquals(WatchdogEvent.SHIZUKU_NOT_STARTED, controller.state.value.event)
+        assertFalse(controller.state.value.waitingForShizuku)
+    }
+
+    @Test
+    fun aRestoreCanBeAwaited() = runTest {
+        engine.push(servingStatus())
+        val controller = controller(Settings(loaded = true, armedProfileId = "preset-car"))
+        controller.awaitRestore()
+        assertTrue(controller.state.value.armed)
+    }
+
+    @Test
+    fun nothingToRestoreEndsTheWaitAtOnce() = runTest {
+        val controller = controller()
+        controller.awaitRestore()
+        assertFalse(controller.state.value.armed)
+    }
+
+    @Test
     fun manyTogglesFromEverySurfaceNeverLeaveTheControllerBusy() = runTest {
         val controller = controller(Settings(loaded = true, keepArmed = true))
         val random = kotlin.random.Random(7)

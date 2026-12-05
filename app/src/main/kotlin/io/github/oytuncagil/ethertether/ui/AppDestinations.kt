@@ -5,6 +5,7 @@ package io.github.oytuncagil.ethertether.ui
 
 import android.content.Context
 import android.net.Uri
+import android.os.PowerManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.SnackbarHostState
@@ -101,15 +102,17 @@ internal fun SettingsDestination(app: EtherTetherApplication, platform: Platform
     var backends by remember { mutableStateOf(emptyList<BackendStatus>()) }
     var notificationsAllowed by remember { mutableStateOf(Notifications.canNotify(context)) }
     var unusedAppRestricted by remember { mutableStateOf(false) }
+    var batteryRestricted by remember { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         notificationsAllowed = Notifications.canNotify(context)
         unusedAppRestricted = !context.packageManager.isAutoRevokeWhitelisted
+        batteryRestricted = !context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
         scope.launch { backends = withContext(Dispatchers.IO) { app.detectors.detectAll() } }
         onPauseOrDispose {}
     }
     SettingsScreen(
         settings,
-        SettingsExtras(tether.readiness, backends, notificationsAllowed, AppLocales.current(context), unusedAppRestricted),
+        SettingsExtras(tether.readiness, backends, notificationsAllowed, AppLocales.current(context), unusedAppRestricted, batteryRestricted),
         SettingsActions(
             onBack = { nav.popBackStack() },
             onChange = { transform ->
@@ -123,6 +126,7 @@ internal fun SettingsDestination(app: EtherTetherApplication, platform: Platform
             onAllowNotifications = platform::allowNotifications,
             onOpenAppSettings = platform::openAppSettings,
             onOpenUnusedAppSettings = platform::openUnusedAppSettings,
+            onOpenBatterySettings = platform::openBatterySettings,
             onOpenDebug = { nav.navigate(DebugRoute) },
             onShowIntro = { nav.navigate(OnboardingRoute) },
         ),
