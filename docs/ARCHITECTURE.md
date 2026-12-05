@@ -27,7 +27,7 @@ There is no root helper and no root module (see DESIGN.md, "Left out on purpose"
 
 ## Build rules
 
-- SDK levels: compileSdk 37, targetSdk 36, minSdk 30. Java and Kotlin bytecode target 17, built with JDK 21.
+- SDK levels: compileSdk 37.1, targetSdk 36, minSdk 30. Java and Kotlin bytecode target 17, built with JDK 21.
 - Kotlin warnings are errors. Android lint runs on every module (also `model`, through the `com.android.lint` plugin) with warnings as errors; each exception in `lint.xml` has a reason.
 - `verifyDebugPermissions` and `verifyReleasePermissions` read the merged manifest and fail on INTERNET, AD_ID, location, contacts or phone-state permissions.
 - Release builds use R8 shrinking and optimization with `-dontobfuscate`, for readable logs and reproducible builds. `engine/consumer-rules.pro` keeps `EngineUserService` and its AIDL stub, because Shizuku starts the service by class name. `verifyReleaseKeepRules` reads R8's `seeds.txt` and fails the build if they were not kept (the same goes for the constructors Room and WorkManager create by name).

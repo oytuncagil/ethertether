@@ -11,7 +11,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Changed
 
-- Updated kotlinx-serialization-json to 1.12.0 and AndroidX DataStore to 1.3.0.
+- Updated Jetpack Compose to 1.13 with Material 3 1.5.0, kotlinx-serialization-json to 1.13.0 and AndroidX DataStore to 1.3.0.
 
 ## [1.0.0] - 2026-10-28
 

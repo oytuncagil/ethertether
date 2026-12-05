@@ -1,24 +1,42 @@
 # SPDX-FileCopyrightText: 2026 Oytun Cagil Koltuk
 # SPDX-License-Identifier: Apache-2.0 OR GPL-3.0-or-later
 #
-# Weekly update pull requests. Each one runs the full CI before it can be merged, and every new
-# library version must keep a license compatible with Apache-2.0 and GPL-3.0-or-later.
+# Monthly update pull requests, one per group, so that one update that needs more work does not hold
+# back the others. A new version is offered only after it has been out for a week. Each pull request
+# runs the full CI before it can be merged, and every new library version must keep a license
+# compatible with Apache-2.0 and GPL-3.0-or-later. Updates are taken over in a signed-off commit
+# (docs/TRIAGE.md).
+#
+# A dependency belongs to the first group it matches, so test-tools comes before app-libraries.
 
 version: 2
 updates:
   - package-ecosystem: gradle
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    cooldown:
+      default-days: 7
+    labels: ["dependencies"]
     groups:
-      androidx-and-compose:
-        patterns: ["androidx.*", "org.jetbrains.kotlin*", "org.jetbrains.kotlinx*", "com.android.*"]
+      test-tools:
+        patterns: ["androidx.test*", "io.github.takahirom.roborazzi*", "org.robolectric*", "junit*"]
+      build-tooling:
+        patterns: ["com.android.*", "org.jetbrains.kotlin:*", "org.jetbrains.kotlin.*", "gradle-wrapper"]
+      app-libraries:
+        patterns: ["androidx.*", "org.jetbrains.kotlinx*", "dev.rikka.shizuku*", "com.mikepenz*"]
     commit-message:
       prefix: deps
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    cooldown:
+      default-days: 7
+    labels: ["dependencies"]
+    groups:
+      actions:
+        patterns: ["*"]
     commit-message:
       prefix: ci

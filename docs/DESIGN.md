@@ -50,7 +50,7 @@ Without a privileged identity there is no way to do this. Android lets no ordina
 
 ### Platform
 
-- JDK 21, Gradle 9.8, AGP 9.4 with built-in Kotlin 2.4, Jetpack Compose with Material 3, compileSdk 37, targetSdk 36, minSdk 30 (static IPv4 tethering requests exist since Android 11). Patch updates are taken when CI and the keep-rule check pass.
+- JDK 21, Gradle 9.9, AGP 9.5 with built-in Kotlin 2.4, Jetpack Compose with Material 3, compileSdk 37.1, targetSdk 36, minSdk 30 (static IPv4 tethering requests exist since Android 11). Patch updates are taken when CI and the keep-rule check pass.
 - Modules: `model` (pure Kotlin), `engine`, `backend`, `app`, plus `build-logic` convention plugins. No DI framework.
 - Icons are own vector drawables, not `material-icons-extended` (unmaintained). Material Symbols may be imported as vectors (Apache-2.0) with a `REUSE.toml` entry.
 - Dependencies that only exist on JitPack are avoided where a small own implementation is enough.

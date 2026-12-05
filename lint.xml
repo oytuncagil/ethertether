@@ -11,7 +11,7 @@ Lint runs with warnings as errors. Every exception below has a reason.
     <issue id="GradleDependency" severity="ignore" />
     <issue id="NewerVersionAvailable" severity="ignore" />
     <issue id="AndroidGradlePluginVersion" severity="ignore" />
-    <!-- targetSdk stays at 36 for now; compileSdk is 37. -->
+    <!-- targetSdk stays at 36 for now; compileSdk is 37.1. -->
     <issue id="OldTargetApi" severity="ignore" />
     <!-- The engine reaches hidden tethering APIs on purpose, through the privileged identity
          the user granted. Each use is listed in docs/ARCHITECTURE.md. -->
