@@ -22,13 +22,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Repository hygiene
         run: python3 scripts/check_repo.py
       - name: Sign-off check tests
         run: sh scripts/test_check_dco.sh
       - name: REUSE compliance (license and copyright of every file)
-        uses: fsfe/reuse-action@v6
+        uses: fsfe/reuse-action@676e2d560c9a403aa252096d99fcab3e1132b0f5 # v6.0.0
 
   # Every commit of a pull request needs a Developer Certificate of Origin sign-off.
   dco:
@@ -36,9 +38,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Signed-off-by on every commit
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -50,9 +53,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
@@ -64,8 +69,11 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null
           "$SDKMANAGER" "platforms;android-37.1" "build-tools;37.0.0"
 
-      # Also validates gradle-wrapper.jar against the official Gradle checksums.
-      - uses: gradle/actions/setup-gradle@v6
+      # Also validates gradle-wrapper.jar against the official Gradle checksums. The basic cache
+      # provider keeps the build on open-source caching code.
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
 
       - name: Unit and Compose UI tests
         run: ./gradlew testDebugUnitTest :model:test
@@ -76,9 +84,9 @@ jobs:
       - name: Debug and release builds, permission and keep rule checks
         run: ./gradlew assembleDebug assembleRelease verifyDebugPermissions verifyReleasePermissions verifyReleaseKeepRules
 
-      # APKs for testing are kept only for main, briefly: the private repository's artifact storage is
-      # small, and a full storage must never turn a green build red.
-      - uses: actions/upload-artifact@v7
+      # APKs for testing are kept only for main, briefly; a failed upload must never turn a green
+      # build red.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         continue-on-error: true
         with:
@@ -88,7 +96,7 @@ jobs:
             app/build/outputs/apk/release/*.apk
           retention-days: 3
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         continue-on-error: true
         with:

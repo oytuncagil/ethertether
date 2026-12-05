@@ -24,13 +24,15 @@ Version 1.0.0, tested on a POCO F7 (Android 16, HyperOS 3) with a USB-C Ethernet
 
 Android has supported tethering over USB Ethernet adapters since Android 11, and its tethering service accepts a request with a fixed address. Ordinary apps are not allowed to make that request; it takes the shell identity, which you can hand to EtherTether through [Shizuku](https://shizuku.rikka.app/). Shizuku runs on the phone itself, started with wireless debugging (no computer needed) or with ADB, and has to be started again after every reboot.
 
-EtherTether uses that access only to start, stop and read Ethernet tethering. Sui and plain root are not supported; on a rooted phone, start Shizuku the normal way. How the request travels through the app is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and the reasoning behind the design in [docs/DESIGN.md](docs/DESIGN.md).
+EtherTether uses that access only to start, stop and read Ethernet tethering. Sui and plain root are not supported; on a rooted phone too, start Shizuku with wireless debugging or ADB, not with its root start. How the request travels through the app is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and the reasoning behind the design in [docs/DESIGN.md](docs/DESIGN.md).
 
-## Not for plugging the phone into a router
+## Getting internet from a router (client mode)
 
-EtherTether makes the phone the host of a small cable network: it gives the phone an address and offers one address to the device on the other end (Android's DHCP server). It is for devices that need the phone, such as a laptop, a car's diagnostic port or lab equipment.
+EtherTether makes the phone the host of a small cable network: it gives the phone an address and offers one address to the device on the other end (Android's DHCP server). It is for devices that need the phone, such as a laptop, a router, a car's diagnostic port or lab equipment.
 
-To get internet from a router or modem over a cable, do not use EtherTether: stop it, turn off **Keep armed**, and plug the adapter in again. Android then uses the adapter as a normal wired connection by itself (if the phone maker kept that feature). While EtherTether runs or is armed, Android uses every adapter for tethering instead, and on a router's network the phone would offer addresses that clash with the router's own.
+Feeding a router's WAN port from the phone, for example as a backup internet connection, is normal sharing: use a profile that shares the internet connection, with **Keep armed** and **Start after restart** if the phone stays connected.
+
+To get internet from a router or modem into the phone over a cable (client mode), do not use EtherTether: stop it, turn off **Keep armed**, and plug the adapter in again. Android then uses the adapter as a normal wired connection by itself (if the phone maker kept that feature). While EtherTether runs or is armed, Android uses every adapter for tethering instead, and on a router's network the phone would offer addresses that clash with the router's own.
 
 ## Requirements
 
@@ -43,10 +45,8 @@ To get internet from a router or modem over a cable, do not use EtherTether: sto
 Signed APKs are available from:
 
 - GitHub Releases of this repository: download `EtherTether-X.Y.Z.apk`.
-- Obtainium, which installs and updates directly from GitHub Releases: tap the badge on the phone with Obtainium installed, or add `https://github.com/oytuncagil/ethertether` in Obtainium by hand.
-
-  [<img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="60">](obtainium://add/https://github.com/oytuncagil/ethertether)
-- Other listings are planned; see [docs/LISTINGS.md](docs/LISTINGS.md).
+- Obtainium, which installs and updates directly from GitHub Releases: in Obtainium, tap **Add app** and enter `https://github.com/oytuncagil/ethertether`.
+- EtherTether is also listed in [awesome-shizuku](https://github.com/timschneeb/awesome-shizuku). Other listings are planned; see [docs/LISTINGS.md](docs/LISTINGS.md).
 
 On the first install, Google Play Protect may say that it has not seen apps from this developer yet. Tap **More details**, then **Install anyway**. Google's developer verification and EtherTether's status are explained in [docs/DEVELOPER_VERIFICATION.md](docs/DEVELOPER_VERIFICATION.md).
 
@@ -69,7 +69,17 @@ The About screen in the app says whether the installed copy is signed with the o
 3. In Shizuku, choose to start with wireless debugging and pair using the pairing code shown in Wireless debugging.
 4. Open EtherTether and follow the introduction; tap **Grant access** when it asks.
 
-Shizuku stops when the phone restarts; start it again after each reboot. Shizuku 13.6 and later can start by itself after a restart on Android 13 and later when the phone is on a trusted Wi-Fi network.
+Shizuku stops when the phone restarts; start it again after each reboot. Shizuku 13.6 and later can start by itself after a restart on Android 13 to 16 when the phone is on a trusted Wi-Fi network.
+
+### Known issues with Shizuku 13.6.0 on Android 17
+
+Shizuku 13.6.0, the newest official release, came out before Android 17 and has open issues there ([1988](https://github.com/RikkaApps/Shizuku/issues/1988), [2180](https://github.com/RikkaApps/Shizuku/issues/2180)):
+
+- Shizuku's list of authorized apps stays empty. Access granted before keeps working, but after a denial EtherTether cannot be allowed again from that list.
+- After Shizuku starts, an app that is already running may not be connected to it until it is opened. Open EtherTether once after starting Shizuku.
+- From the Android 17 QPR2 update on, Android hides the wireless debugging setting from apps, so Shizuku 13.6.0 cannot start by itself after a restart. Start it by hand.
+
+EtherTether itself has not been tested on Android 17 yet; reports are welcome.
 
 ## Languages
 

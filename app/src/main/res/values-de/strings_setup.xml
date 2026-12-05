@@ -18,7 +18,7 @@ Geführte Shizuku-Einrichtung und die Meldungen zur Bereitschaft von Shizuku.
     <string name="readiness_permission">EtherTether hat noch keinen Zugriff auf Shizuku.</string>
     <string name="readiness_permission_next">Tippen Sie auf Zugriff erlauben und erlauben Sie EtherTether.</string>
     <string name="readiness_denied">Der Zugriff auf Shizuku wurde verweigert.</string>
-    <string name="readiness_denied_next">Öffnen Sie Shizuku, suchen Sie EtherTether in der App-Liste und erlauben Sie den Zugriff.</string>
+    <string name="readiness_denied_next">Öffnen Sie Shizuku und erlauben Sie EtherTether in der Liste der autorisierten Apps. Ist diese Liste leer (Shizuku 13.6.0 unter Android 17), lesen Sie die bekannten Probleme in der README von EtherTether.</string>
     <string name="readiness_root">Shizuku läuft als Root.</string>
     <string name="readiness_root_next">Diese Version braucht Shizuku, das mit kabellosem Debugging oder ADB gestartet wurde. Beenden Sie Shizuku und starten Sie es mit kabellosem Debugging.</string>
     <string name="readiness_uid">Shizuku läuft als UID %1$d.</string>

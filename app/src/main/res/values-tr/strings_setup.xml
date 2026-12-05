@@ -18,7 +18,7 @@ Rehberli Shizuku kurulumu ve Shizuku hazırlık mesajları.
     <string name="readiness_permission">EtherTether\'in henüz Shizuku erişimi yok.</string>
     <string name="readiness_permission_next">“Erişim ver” düğmesine dokunun ve EtherTether\'e izin verin.</string>
     <string name="readiness_denied">Shizuku erişimi reddedildi.</string>
-    <string name="readiness_denied_next">Shizuku\'yu açın, uygulama listesinde EtherTether\'i bulun ve izin verin.</string>
+    <string name="readiness_denied_next">Shizuku\'yu açın ve yetkili uygulamalar listesinde EtherTether\'e izin verin. Bu liste boşsa (Android 17\'de Shizuku 13.6.0), EtherTether\'in README dosyasındaki bilinen sorunlara bakın.</string>
     <string name="readiness_root">Shizuku root olarak çalışıyor.</string>
     <string name="readiness_root_next">Bu sürüm, Shizuku\'nun kablosuz hata ayıklama veya ADB ile başlatılmasını gerektirir. Shizuku\'yu durdurun ve kablosuz hata ayıklama ile başlatın.</string>
     <string name="readiness_uid">Shizuku uid %1$d olarak çalışıyor.</string>

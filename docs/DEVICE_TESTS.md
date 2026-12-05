@@ -147,7 +147,7 @@ Turn on Settings, Developer, **Developer switch** and open **the debug screen**.
 
 ### H7 Start after restart
 
-1. Settings: **Start after restart** on. (Shizuku 13.6 and later can start by itself on a trusted Wi-Fi on Android 13 and later; otherwise start it by hand.)
+1. Settings: **Start after restart** on. (Shizuku 13.6 and later can start by itself on a trusted Wi-Fi on Android 13 to 16, not on Android 17 QPR2 and later; otherwise start it by hand.)
 2. Restart the phone, unlock, start Shizuku within five minutes if it did not start by itself.
 3. Expected: the notification "Waiting for the adapter" (or "On" with the adapter in); the log has "boot: waiting for Shizuku" and a start line.
 4. Repeat without starting Shizuku. Expected after five minutes: no notification, and the log says "Shizuku did not become ready; not starting".
@@ -299,7 +299,7 @@ The release build has another application ID than the debug build (no `.debug`),
 
 ### V4 Obtainium
 
-1. Install Obtainium (github.com/ImranR98/Obtainium/releases). On the phone, open the repository page and tap **Get it on Obtainium** (or add `https://github.com/oytuncagil/ethertether` in Obtainium).
+1. Install Obtainium (github.com/ImranR98/Obtainium/releases). In Obtainium, tap **Add app** and enter `https://github.com/oytuncagil/ethertether`.
 2. Expected: Obtainium lists EtherTether with the current version and recognises the installed copy.
 3. At the next release: Obtainium shows the update and installs it in place.
 

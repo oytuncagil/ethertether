@@ -10,6 +10,8 @@
 # v1.2.0-rc.1) becomes a pre-release; only such a tag may be signed with a throwaway key when the
 # release key secrets are missing, so the process can be tested before the key exists. The release
 # stays a draft and is published by hand.
+# Publishing a draft made with "Run workflow" creates its tag, and that tag push starts this workflow
+# again; a tag that already has a published release is skipped, so no second draft appears.
 
 name: Release
 
@@ -31,13 +33,36 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  published:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+    steps:
+      - name: Published release for this tag
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          skip=false
+          # This endpoint returns published releases only, never drafts.
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" --silent 2> /dev/null; then
+            echo "::notice::$GITHUB_REF_NAME already has a published release; nothing to do"
+            skip=true
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+
   release:
+    needs: published
+    if: needs.published.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Tag and version
         id: version
@@ -53,11 +78,13 @@ jobs:
             tag="${GITHUB_REF_NAME}"
           fi
           version="${tag#v}"
+          # The whole version is checked before anything is written to the step outputs.
+          pattern='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'
+          if ! [[ "$version" =~ $pattern ]]; then
+            echo "::error::the tag is not vX.Y.Z or vX.Y.Z-suffix"; exit 1
+          fi
           base="${version%%-*}"
           app=$(sed -n 's/^val appVersion = "\(.*\)"$/\1/p' app/build.gradle.kts)
-          if ! echo "$base" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-            echo "::error::tag $tag is not vX.Y.Z or vX.Y.Z-suffix"; exit 1
-          fi
           if [ "$base" != "$app" ]; then
             echo "::error::tag $tag does not match appVersion $app in app/build.gradle.kts"; exit 1
           fi
@@ -70,7 +97,7 @@ jobs:
             echo "prerelease=$prerelease"
           } >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
@@ -82,9 +109,10 @@ jobs:
           "$SDKMANAGER" "platforms;android-37.1" "build-tools;37.0.0"
 
       # A release is built from scratch, without the shared Gradle build cache.
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           cache-disabled: true
+          cache-provider: basic
 
       - name: Release key
         id: key
@@ -113,7 +141,8 @@ jobs:
         env:
           RELEASE_KEYSTORE_FILE: ${{ steps.key.outputs.file }}
           RELEASE_KEYSTORE_PASSWORD: ${{ steps.key.outputs.kind == 'release' && secrets.RELEASE_KEYSTORE_PASSWORD || env.THROWAWAY_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ steps.key.outputs.kind == 'release' && secrets.RELEASE_KEY_ALIAS || 'throwaway' }}
+          # The alias is not secret; as a secret it would mask the repository name in the logs.
+          RELEASE_KEY_ALIAS: ${{ steps.key.outputs.kind == 'release' && 'ethertether' || 'throwaway' }}
           RELEASE_KEY_PASSWORD: ${{ steps.key.outputs.kind == 'release' && secrets.RELEASE_KEY_PASSWORD || env.THROWAWAY_PASSWORD }}
         run: ./gradlew testDebugUnitTest :model:test lint assembleRelease verifyReleasePermissions verifyReleaseKeepRules
 
@@ -165,7 +194,7 @@ jobs:
 
       # The draft release holds the files; this copy is only for checking a run, so a full artifact
       # storage must not stop the release.
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         continue-on-error: true
         with:
           name: release-${{ steps.version.outputs.version }}
