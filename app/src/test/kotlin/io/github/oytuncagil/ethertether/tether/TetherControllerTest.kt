@@ -8,12 +8,15 @@ import io.github.oytuncagil.ethertether.backend.EngineUnavailable
 import io.github.oytuncagil.ethertether.backend.UnavailableReason
 import io.github.oytuncagil.ethertether.data.EventLog
 import io.github.oytuncagil.ethertether.data.LogLevel
+import io.github.oytuncagil.ethertether.data.ProfileStore
 import io.github.oytuncagil.ethertether.data.Settings
 import io.github.oytuncagil.ethertether.engine.FailureReason
+import io.github.oytuncagil.ethertether.engine.InterfaceInfo
 import io.github.oytuncagil.ethertether.engine.Outcome
 import io.github.oytuncagil.ethertether.engine.ServingScope
 import io.github.oytuncagil.ethertether.model.Ipv4Address
 import io.github.oytuncagil.ethertether.model.Ipv4Subnet
+import io.github.oytuncagil.ethertether.model.ProfileList
 import io.github.oytuncagil.ethertether.testing.FakeEngine
 import io.github.oytuncagil.ethertether.testing.FakeProfiles
 import io.github.oytuncagil.ethertether.testing.FakeSettings
@@ -42,20 +45,24 @@ class TetherControllerTest {
     private var readiness: EngineReadiness = EngineReadiness.Ready
     private var foregroundStarts = 0
     private val alerts = mutableListOf<WatchdogEvent>()
+    private val alertProfiles = mutableListOf<String?>()
 
     private var settingsStore = FakeSettings()
     private val log = EventLog(file = null) { 0L }
     private var phoneNetworks = emptyList<Ipv4Subnet>()
     private var limits = TetherLimits()
 
-    private fun TestScope.controller(settings: Settings = Settings(loaded = true)) = TetherController(
+    private fun TestScope.controller(settings: Settings = Settings(loaded = true), store: ProfileStore = profiles) = TetherController(
         engine = engine,
         readinessCheck = { readiness },
-        profiles = profiles,
+        profiles = store,
         settings = FakeSettings(settings).also { settingsStore = it },
         log = log,
         foreground = { foregroundStarts++ },
-        alerts = { event, _ -> alerts += event },
+        alerts = { event, profileId ->
+            alerts += event
+            alertProfiles += profileId
+        },
         scope = backgroundScope,
         restoreWaitMs = 1_000,
         phoneNetworks = { phoneNetworks },
@@ -332,7 +339,9 @@ class TetherControllerTest {
         val state = controller.state.value
         assertTrue(state.statusUnknown)
         assertNull(state.status)
-        assertFalse(state.active)
+        assertFalse(state.armed)
+        assertEquals("preset-car", state.resumeProfileId)
+        assertTrue("the service keeps running, so the app is still there when Shizuku returns", state.active && state.waitingToResume)
         assertEquals(EngineReadiness.ShizukuNotRunning, state.readiness)
         readiness = EngineReadiness.Ready
         controller.refreshStatus()
@@ -361,21 +370,108 @@ class TetherControllerTest {
     }
 
     @Test
-    fun anArmedProfileIsArmedAgainWhenShizukuComesBackAndNothingServes() = runTest {
+    fun aRequestThatWaitedForTheAdapterIsSentAgainWhenShizukuComesBack() = runTest {
+        engine.adapterPresent = false
         val controller = controller(Settings(loaded = true, keepArmed = true))
         controller.start("preset-lab")
         runCurrent()
+        assertTrue(controller.state.value.waitingForAdapter)
         readiness = EngineReadiness.ShizukuNotRunning
         controller.onShizukuLost()
-        // Android stopped serving while Shizuku was away.
-        engine.statuses.addLast(idleStatus())
         readiness = EngineReadiness.Ready
         controller.onShizukuBack()
         runCurrent()
         val lab = profiles.profiles.value.find("preset-lab")!!.input
         assertEquals("the request is sent again", listOf(lab, lab), engine.started)
+        assertTrue(controller.state.value.waitingForAdapter)
+        assertNull(controller.state.value.resumeProfileId)
+        // Keep armed works again: the adapter comes, goes, and the profile is armed again silently.
+        engine.push(servingStatus())
+        runCurrent()
+        engine.push(noAdapterStatus())
+        runCurrent()
+        assertEquals("armed again after the adapter was removed", listOf(lab, lab, lab), engine.started)
         assertTrue(controller.state.value.armed)
-        assertTrue("keep armed watches again: an adapter removal arms again", alerts.isEmpty())
+        assertTrue(alerts.isEmpty())
+    }
+
+    @Test
+    fun tetheringThatStoppedWhileShizukuWasAwayIsReportedAndNotArmedAgain() = runTest {
+        // Without Android's broadcast, the stop shows only when Shizuku returns. Keep armed cannot
+        // act while Shizuku is away, so it does not arm afterwards either.
+        val controller = controller(Settings(loaded = true, keepArmed = true))
+        controller.start("preset-lab")
+        runCurrent()
+        readiness = EngineReadiness.ShizukuNotRunning
+        controller.onShizukuLost()
+        engine.statuses.addLast(idleStatus())
+        engine.statuses.addLast(idleStatus())
+        readiness = EngineReadiness.Ready
+        controller.onShizukuBack()
+        runCurrent()
+        assertEquals("not sent again", 1, engine.started.size)
+        val state = controller.state.value
+        assertFalse(state.armed || state.statusUnknown || state.active)
+        assertNull(state.resumeProfileId)
+        assertEquals(WatchdogEvent.STOPPED_WITHOUT_SHIZUKU, state.event)
+        assertEquals(listOf(WatchdogEvent.STOPPED_WITHOUT_SHIZUKU), alerts)
+        assertEquals(listOf<String?>("preset-lab"), alertProfiles)
+        runCurrent()
+        assertNull(settingsStore.settings.value.armedProfileId)
+    }
+
+    @Test
+    fun whenShizukuStopsAgainDuringTheResumeTheProfileWaitsForItsNextReturn() = runTest {
+        engine.adapterPresent = false
+        val controller = controller()
+        controller.start()
+        runCurrent()
+        readiness = EngineReadiness.ShizukuNotRunning
+        controller.onShizukuLost()
+        readiness = EngineReadiness.Ready
+        engine.startGate = CompletableDeferred()
+        val back = launch { controller.onShizukuBack() }
+        runCurrent()
+        assertEquals("the request is being sent again", 2, engine.started.size)
+        readiness = EngineReadiness.ShizukuNotRunning
+        controller.onShizukuLost()
+        back.join()
+        val waiting = controller.state.value
+        assertEquals("preset-car", waiting.resumeProfileId)
+        assertTrue(waiting.statusUnknown && waiting.active)
+        assertNull(waiting.operation)
+        runCurrent()
+        assertEquals("still saved for a restart of the app", "preset-car", settingsStore.settings.value.armedProfileId)
+        engine.startGate = null
+        readiness = EngineReadiness.Ready
+        controller.onShizukuBack()
+        runCurrent()
+        assertEquals(3, engine.started.size)
+        assertTrue(controller.state.value.armed)
+        assertNull(controller.state.value.resumeProfileId)
+    }
+
+    @Test
+    fun aStartOrStopWhileTheResumeReadsTheProfilesWins() = runTest {
+        val gated = GatedProfiles(profiles)
+        val controller = controller(store = gated)
+        controller.start()
+        runCurrent()
+        readiness = EngineReadiness.ShizukuNotRunning
+        controller.onShizukuLost()
+        readiness = EngineReadiness.Ready
+        val back = launch { controller.onShizukuBack() }
+        runCurrent()
+        // The resume waits for the stored profiles; meanwhile the user starts another profile.
+        controller.start("preset-lab")
+        runCurrent()
+        gated.gate.complete(Unit)
+        back.join()
+        val car = profiles.profiles.value.find("preset-car")!!.input
+        val lab = profiles.profiles.value.find("preset-lab")!!.input
+        assertEquals(listOf(car, lab), engine.started)
+        assertEquals("preset-lab", controller.state.value.profileId)
+        assertTrue(controller.state.value.armed)
     }
 
     @Test
@@ -405,6 +501,8 @@ class TetherControllerTest {
         readiness = EngineReadiness.ShizukuNotRunning
         controller.onShizukuLost()
         assertNull(controller.state.value.resumeProfileId)
+        assertTrue(controller.state.value.statusUnknown)
+        assertFalse("nothing armed waits for Shizuku, so the service may stop", controller.state.value.active)
         readiness = EngineReadiness.Ready
         controller.onShizukuBack()
         runCurrent()
@@ -450,10 +548,70 @@ class TetherControllerTest {
         readiness = EngineReadiness.ShizukuNotRunning
         controller.onShizukuLost()
         controller.onSystemTethering(SystemTethering(sdkInt = 36))
-        assertNull(controller.state.value.systemServing)
-        assertEquals(WatchdogEvent.STOPPED_WITHOUT_SHIZUKU, controller.state.value.event)
+        val state = controller.state.value
+        assertNull(state.systemServing)
+        assertFalse("Android's report makes the state known again", state.statusUnknown)
+        assertNull("the user or the phone wanted it off: not armed again", state.resumeProfileId)
+        assertFalse(state.active)
+        assertEquals(WatchdogEvent.STOPPED_WITHOUT_SHIZUKU, state.event)
         assertEquals(listOf(WatchdogEvent.STOPPED_WITHOUT_SHIZUKU), alerts)
-        assertEquals("still armed again when Shizuku comes back", "preset-car", controller.state.value.resumeProfileId)
+        assertEquals(listOf<String?>("preset-car"), alertProfiles)
+        engine.statuses.addLast(idleStatus())
+        readiness = EngineReadiness.Ready
+        controller.onShizukuBack()
+        runCurrent()
+        assertEquals("nothing is sent when Shizuku comes back", 1, engine.started.size)
+        assertFalse(controller.state.value.armed)
+    }
+
+    @Test
+    fun theEndOfTetheringEtherTetherDidNotArmIsNotReported() = runTest {
+        val controller = controller()
+        controller.onSystemTethering(SystemTethering(localOnly = listOf("eth0"), sdkInt = 36))
+        engine.push(servingStatus())
+        runCurrent()
+        readiness = EngineReadiness.ShizukuNotRunning
+        controller.onShizukuLost()
+        assertEquals("eth0" to ServingScope.LOCAL, controller.state.value.systemServing)
+        controller.onSystemTethering(SystemTethering(sdkInt = 36))
+        assertTrue(alerts.isEmpty())
+        assertNull(controller.state.value.event)
+        assertFalse(controller.state.value.statusUnknown)
+    }
+
+    @Test
+    fun aStopThatFailedWithoutShizukuIsNotReportedWhenTetheringEnds() = runTest {
+        val controller = controller()
+        controller.onSystemTethering(SystemTethering(localOnly = listOf("eth0"), sdkInt = 36))
+        controller.start()
+        runCurrent()
+        readiness = EngineReadiness.ShizukuNotRunning
+        controller.onShizukuLost()
+        engine.unavailable = EngineUnavailable(UnavailableReason.BIND_FAILED, "binder haven't been received")
+        controller.stop()
+        assertTrue(controller.state.value.statusUnknown)
+        // The user then turns tethering off in Android's settings, as home suggests.
+        controller.onSystemTethering(SystemTethering(sdkInt = 36))
+        assertTrue(alerts.isEmpty())
+        assertNull(controller.state.value.event)
+        assertFalse(controller.state.value.active)
+    }
+
+    @Test
+    fun anInterfaceWithAnotherNameIsFoundInAndroidsBroadcast() = runTest {
+        val controller = controller()
+        controller.start()
+        runCurrent()
+        // The engine reports a name outside Android's default pattern, as some phones use.
+        val lan = servingStatus().copy(serving = "lan0" to ServingScope.LOCAL, interfaces = listOf(InterfaceInfo("lan0", true, true, 1000, emptyList())))
+        engine.push(lan)
+        runCurrent()
+        controller.onSystemTethering(SystemTethering(localOnly = listOf("lan0"), sdkInt = 34))
+        readiness = EngineReadiness.ShizukuNotRunning
+        controller.onShizukuLost()
+        assertEquals("lan0" to ServingScope.LOCAL, controller.state.value.systemServing)
+        controller.onSystemTethering(SystemTethering(sdkInt = 34))
+        assertEquals(listOf(WatchdogEvent.STOPPED_WITHOUT_SHIZUKU), alerts)
     }
 
     @Test
@@ -511,6 +669,18 @@ class TetherControllerTest {
         assertEquals("preset-car", state.profileId)
         assertTrue("serving is only watched, never restarted", engine.started.isEmpty())
         assertEquals(1, foregroundStarts)
+    }
+
+    @Test
+    fun aProfileWatchedAgainAfterTheAppEndedStillNamesDataSaver() = runTest {
+        engine.push(servingStatus())
+        val controller = controller(Settings(loaded = true, armedProfileId = "preset-car"))
+        runCurrent()
+        assertTrue(controller.state.value.armed)
+        limits = TetherLimits(dataSaver = true)
+        engine.push(idleStatus())
+        runCurrent()
+        assertEquals(WatchdogEvent.DATA_SAVER, controller.state.value.event)
     }
 
     @Test
@@ -585,6 +755,27 @@ class TetherControllerTest {
     }
 
     @Test
+    fun aStopWhileStartAfterRestartWaitsEndsTheWait() = runTest {
+        readiness = EngineReadiness.ShizukuNotRunning
+        val controller = controller()
+        val shizukuChanges = MutableStateFlow(0)
+        val boot = async { controller.startAfterBoot(shizukuChanges, waitMs = 60_000) }
+        runCurrent()
+        assertTrue(controller.state.value.waitingForShizuku)
+        controller.stop()
+        runCurrent()
+        assertFalse(boot.await())
+        assertFalse("the notification ends", controller.state.value.waitingForShizuku)
+        readiness = EngineReadiness.Ready
+        shizukuChanges.value = 1
+        advanceTimeBy(61_000)
+        runCurrent()
+        assertTrue("Shizuku's later start does not arm the profile", engine.started.isEmpty())
+        assertTrue(alerts.isEmpty())
+        assertNull(controller.state.value.event)
+    }
+
+    @Test
     fun whenShizukuNeverComesAfterARestartTheUserIsTold() = runTest {
         readiness = EngineReadiness.ShizukuNotRunning
         // Even with the stop alerts turned off: the user turned on start after restart.
@@ -637,5 +828,15 @@ class TetherControllerTest {
         val end = controller.state.value
         assertFalse("a final Stop leaves nothing serving, armed or re-arming", end.active)
         assertNull(settingsStore.settings.value.armedProfileId)
+    }
+
+    /** Profiles whose read from storage waits for [gate], as a slow DataStore read would. */
+    private class GatedProfiles(private val inner: FakeProfiles) : ProfileStore by inner {
+        val gate = CompletableDeferred<Unit>()
+
+        override suspend fun stored(): ProfileList {
+            gate.await()
+            return inner.stored()
+        }
     }
 }

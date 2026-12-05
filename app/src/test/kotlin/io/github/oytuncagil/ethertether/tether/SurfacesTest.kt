@@ -13,12 +13,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.oytuncagil.ethertether.MainActivity
 import io.github.oytuncagil.ethertether.R
 import io.github.oytuncagil.ethertether.backend.EngineReadiness
+import io.github.oytuncagil.ethertether.data.Settings
 import io.github.oytuncagil.ethertether.engine.ServingScope
 import io.github.oytuncagil.ethertether.testing.noAdapterStatus
 import io.github.oytuncagil.ethertether.testing.servingStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,6 +52,33 @@ class SurfacesTest {
         assertEquals(R.string.notification_rearming, Notifications.ongoingTitle(ready.copy(rearming = true)))
         assertEquals(R.string.notification_waiting, Notifications.ongoingTitle(ready.copy(armed = true)))
         assertEquals(R.string.notification_waiting_shizuku, Notifications.ongoingTitle(TetherState(waitingForShizuku = true)))
+        val resume = TetherState(statusUnknown = true, resumeProfileId = "preset-car")
+        assertEquals(R.string.notification_waiting_shizuku, Notifications.ongoingTitle(resume))
+    }
+
+    @Test
+    fun whileAnArmedProfileWaitsForShizukuTheNotificationSaysSo() {
+        Notifications.createChannels(context)
+        val extras = Notifications.ongoing(context, TetherState(statusUnknown = true, resumeProfileId = "preset-car"), "Car").extras
+        assertEquals("Waiting for Shizuku", extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertTrue(extras.getCharSequence(Notification.EXTRA_TEXT).toString().startsWith("Start Shizuku"))
+    }
+
+    @Test
+    fun onlyTheMatchingBroadcastAndSettingStartTheService() {
+        val boot = Intent.ACTION_BOOT_COMPLETED
+        val update = Intent.ACTION_MY_PACKAGE_REPLACED
+        val atBoot = Settings(loaded = true, startAtBoot = true)
+        val armed = Settings(loaded = true, armedProfileId = "preset-car")
+        assertEquals(BootCommand.BOOT, bootCommand(boot, atBoot))
+        assertEquals(BootCommand.BOOT, bootCommand(boot, atBoot.copy(armedProfileId = "preset-car")))
+        assertNull("a restart alone restores nothing", bootCommand(boot, armed))
+        assertEquals(BootCommand.RESTORE, bootCommand(update, armed))
+        assertEquals(BootCommand.RESTORE, bootCommand(update, armed.copy(startAtBoot = true)))
+        assertNull("an update does not start a profile that was not armed", bootCommand(update, atBoot))
+        assertNull("settings not read in time", bootCommand(boot, null))
+        assertNull(bootCommand(update, null))
+        assertNull(bootCommand(Intent.ACTION_LOCKED_BOOT_COMPLETED, atBoot))
     }
 
     @Test

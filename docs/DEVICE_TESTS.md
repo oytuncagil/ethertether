@@ -150,7 +150,8 @@ Turn on Settings, Developer, **Developer switch** and open **the debug screen**.
 1. Settings: **Start after restart** on. (Shizuku 13.6 and later can start by itself on a trusted Wi-Fi on Android 13 to 16, not on Android 17 QPR2 and later; otherwise start it by hand.)
 2. Restart the phone and unlock. Expected while Shizuku is not running: the notification "Waiting for Shizuku"; tapping it opens EtherTether.
 3. Start Shizuku within five minutes if it did not start by itself. Expected: the notification "Waiting for the adapter" (or "On" with the adapter in); the log has "boot: waiting for Shizuku", "boot: Shizuku ready" and a start line.
-4. Repeat without starting Shizuku. Expected after five minutes: the waiting notification ends, the alert "Shizuku did not start" appears (also with **Alert when tethering stops** off), home shows the same message, and the log says "Shizuku did not become ready; not starting".
+4. Repeat without starting Shizuku. Expected after five minutes: the waiting notification ends, the alert "Start after restart did not arm the profile" appears (also with **Alert when tethering stops** off), and the log says "Shizuku did not become ready; not starting". Home shows the Shizuku message with **Set up Shizuku** while Shizuku is not running; once it runs, "Start after restart did not arm the profile" with **Start**.
+5. Restart again and tap **Stop** in the "Waiting for Shizuku" notification (unlock when asked). Expected: the notification ends, the log has "stop: ending the wait for Shizuku after the restart", and starting Shizuku afterwards arms nothing.
 
 ### H8 Quick Settings tile
 
@@ -162,10 +163,11 @@ Turn on Settings, Developer, **Developer switch** and open **the debug screen**.
 ### H9 Shizuku stopped while tethering runs
 
 1. Start as in H1, then stop Shizuku and come back to EtherTether.
-2. Expected: state "On" with the interface and scope, read from Android's own broadcast, and the message "Shizuku stopped. Android reports that Ethernet tethering still serves, but EtherTether cannot stop or change it until Shizuku runs again." with **Set up Shizuku** and **Open tethering settings**. If the phone does not deliver the broadcast (unverified on Android 11 to 15 and on HyperOS), the state is "Unknown" with "Shizuku stopped, so EtherTether cannot see or stop Ethernet tethering. It may still be on." Note which one the phone shows.
-3. **Open tethering settings** opens Android's own tethering page (not a chooser, not another app). Turn Ethernet tethering off there, or pull the adapter, and come back: the state is no longer "On", the alert "Ethernet tethering stopped" names Shizuku, and the log has "Android reports Ethernet tethering stopped while Shizuku is away".
-4. Start Shizuku and come back: the real state; **Stop** works if it is on.
-5. Again with **Keep armed** on: start, stop Shizuku, start it again. Expected: the notification comes back, the log has "Shizuku back: ... still serving, watching it again", and pulling and plugging the adapter arms again by itself.
+2. Expected: the notification changes to "Waiting for Shizuku" and stays. State "On" with the interface and scope, read from Android's own broadcast, and the message "Shizuku stopped. Android reports that Ethernet tethering still serves, but EtherTether cannot stop or change it until Shizuku runs again." with **Set up Shizuku** and **Open tethering settings**. If the phone does not deliver the broadcast (unverified on Android 11 to 15 and on HyperOS), the state is "Unknown" with "Shizuku stopped, so EtherTether cannot see or stop Ethernet tethering. It may still be on." Note which one the phone shows.
+3. **Open tethering settings** opens Android's own tethering page (not a chooser, not another app). Turn Ethernet tethering off there, or pull the adapter, and come back. Expected with the broadcast: state "Off", the alert "Ethernet tethering stopped" names Shizuku, the "Waiting for Shizuku" notification ends, and the log has "Android reports Ethernet tethering for ... stopped while Shizuku is away; not arming it again". Without the broadcast, nothing changes yet.
+4. Start Shizuku and come back: the real state, and nothing is armed again. If step 3's stop was not seen before, the alert appears now and the log has "Shizuku back: ... stopped while Shizuku was away, not arming it again". **Stop** works if it is on.
+5. Again with **Keep armed** on: start, stop Shizuku, start it again without touching tethering. Expected: the usual notification again, the log has "Shizuku back: ... still serving, watching it again", and pulling and plugging the adapter arms again by itself.
+6. Start without the adapter ("Waiting for the adapter"), stop Shizuku, start it again. Expected: the log has "Shizuku back: ... was armed, arming again", and plugging the adapter in serves.
 
 ### H10 Home-screen widget
 
@@ -257,7 +259,7 @@ Turn on Settings, Developer, **Developer switch** and open **the debug screen**.
 
 ### R6 Airplane mode, battery saver, Data Saver
 
-1. While "On" (local only), turn on airplane mode: still "On", the cable device still reaches the phone. If Wi-Fi goes off with it, Shizuku (wireless debugging) stops too; EtherTether then shows the unknown state from H9.
+1. While "On" (local only), turn on airplane mode: still "On", the cable device still reaches the phone. If Wi-Fi goes off with it, Shizuku (wireless debugging) stops too; EtherTether then shows the Shizuku-away state of H9 step 2 ("On" from Android's broadcast, or "Unknown").
 2. Battery saver on: still "On"; with keep armed, pulling and plugging the adapter brings it back.
 3. Data Saver on: Android stops tethering and EtherTether reports "Data Saver ended tethering" (message and alert). Tap **Start** with Data Saver still on and note whether it serves (the Android source does not refuse it). Turn it off.
 
@@ -343,4 +345,4 @@ Test phone: POCO F7, Android 16, HyperOS 3.0, not rooted, Shizuku 13 over wirele
 
 ### Not run yet
 
-I1 to I4, E5, E6, E10, H4, H6, H7, H9, H10, U3 to U6, R2, R4, R6 (battery saver, Data Saver), R7 step 3, R8, R9 and V4 step 3 (at the next release). To retest after their fixes: E12, H8 and R1.
+I1 to I4, E5, E6, E10, H4, H6, H7, H9, H10, U3 to U6, R2, R4, R6 (battery saver, Data Saver), R7 step 3, R8, R9, V3 step 3, and V4 step 3 (at the next release). To retest after their fixes: E12, H8 and R1.

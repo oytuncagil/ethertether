@@ -17,10 +17,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * The foreground service (type connectedDevice) that runs while tethering is on, armed or busy.
- * It keeps the app process, and with it the Shizuku engine connection, alive; shows the
- * ongoing notification with Stop; and carries starts from the tile, the widget and the boot
- * receiver. It stops itself as soon as tethering is inactive.
+ * The foreground service (type connectedDevice) that runs while tethering is on, armed or busy,
+ * or while an armed profile waits for Shizuku to return. It keeps the app process, and with it
+ * the Shizuku engine connection, alive; shows the ongoing notification with Stop; and carries
+ * starts from the tile, the widget and the boot receiver. It stops itself as soon as tethering
+ * is inactive ([TetherState.active]).
  */
 class TetherService : LifecycleService() {
     private val app get() = application as EtherTetherApplication

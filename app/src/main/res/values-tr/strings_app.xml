@@ -62,15 +62,15 @@ Aşama 3 ekranları: ana ekran, profiller, günlük, ayarlar, hakkında, tanıt�
     <string name="alert_stopped_outside_text">%1$s için paylaşım EtherTether dışında, örneğin Ayarlar\'da durduruldu.</string>
     <string name="alert_rearm_failed">Yeniden başlatılamadı</string>
     <string name="alert_rearm_failed_text">EtherTether, adaptör çıkarıldıktan sonra yeniden başlatamadı: %1$s. Ayrıntılar için uygulamayı açın.</string>
-    <string name="alert_shizuku_not_started">Shizuku başlamadı</string>
-    <string name="alert_shizuku_not_started_text">Shizuku yeniden başlatmadan sonraki beş dakika içinde çalışmadığı için %1$s hazırlanmadı. Shizuku\'yu başlatın, sonra EtherTether\'i açın.</string>
+    <string name="alert_shizuku_not_started">Yeniden başlatmadan sonra profil hazırlanmadı</string>
+    <string name="alert_shizuku_not_started_text">Shizuku yeniden başlatmadan sonraki beş dakika içinde hazır olmadığı için %1$s hazırlanmadı. Shizuku\'nun neye ihtiyacı olduğunu görmek için EtherTether\'i açın.</string>
     <string name="alert_stopped_without_shizuku_text">%1$s için paylaşım Shizuku çalışmıyorken durdu: adaptör çıkarıldı ya da paylaşım başka bir yerden kapatıldı.</string>
     <string name="alert_data_saver">Veri Tasarrufu paylaşımı durdurdu</string>
     <string name="alert_data_saver_text">Veri Tasarrufu açıldığında Android %1$s için paylaşımı durdurur.</string>
     <string name="event_adapter_removed_next">Adaptörü yeniden takın ve Başlat\'a dokunun. Bunun kendiliğinden olması için Ayarlar\'da “Hazır tut” seçeneğini açın.</string>
     <string name="event_stopped_outside_next">Yeniden açmak için Başlat\'a dokunun.</string>
     <string name="event_rearm_failed_next">Shizuku\'nun çalıştığını kontrol edin, sonra Başlat\'a dokunun. Ayrıntılar günlükte.</string>
-    <string name="event_shizuku_not_started_next">Shizuku\'yu başlatın, sonra Başlat\'a dokunun.</string>
+    <string name="event_shizuku_not_started_next">Şimdi hazırlamak için Başlat\'a dokunun.</string>
     <string name="event_stopped_without_shizuku_next">Yeniden açmak için Başlat\'a dokunun; bunun için Shizuku çalışıyor olmalı.</string>
     <string name="event_data_saver_next">Yeniden açmak için Başlat\'a dokunun ya da önce Veri Tasarrufu\'nu kapatın.</string>
 

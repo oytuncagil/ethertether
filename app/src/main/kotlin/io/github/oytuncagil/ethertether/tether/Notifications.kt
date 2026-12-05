@@ -52,7 +52,7 @@ object Notifications {
         val title = context.getString(ongoingTitle(state))
         val serving = state.status?.serving
         val text = when {
-            state.waitingForShizuku -> context.getString(R.string.notification_text_waiting_shizuku)
+            state.waitingForShizuku || state.waitingToResume -> context.getString(R.string.notification_text_waiting_shizuku)
             serving != null -> context.getString(
                 if (serving.second == ServingScope.LOCAL) R.string.notification_text_local else R.string.notification_text_shared,
                 profileName.orEmpty(),
@@ -120,7 +120,7 @@ object Notifications {
         state.operation == Operation.STOPPING -> R.string.notification_stopping
         state.serving -> R.string.notification_on
         state.rearming -> R.string.notification_rearming
-        state.waitingForShizuku -> R.string.notification_waiting_shizuku
+        state.waitingForShizuku || state.waitingToResume -> R.string.notification_waiting_shizuku
         else -> R.string.notification_waiting
     }
 

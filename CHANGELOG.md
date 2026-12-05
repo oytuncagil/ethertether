@@ -11,12 +11,12 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
-- When Shizuku comes back after it stopped, a profile that was armed is watched again if Android still serves it, or armed again if not.
-- While Shizuku is away, Android's own tethering broadcast shows whether Ethernet tethering still serves (state "On" with the interface and scope), and an alert says when it ends.
+- When Shizuku comes back after it stopped, a profile that was armed is watched again if Android still serves it, or its request is sent again if it still waited for the adapter. Until then the notification says "Waiting for Shizuku" and keeps EtherTether running, with Stop.
+- While Shizuku is away, Android's own tethering broadcast shows whether Ethernet tethering still serves (state "On" with the interface and scope). When tethering EtherTether armed ends meanwhile, an alert says so, and the profile is not armed again when Shizuku returns.
 - After an update of EtherTether while a profile was armed, the profile is watched or armed again without opening the app.
-- While start after restart waits for Shizuku, the notification says so; if Shizuku does not start within five minutes, an alert says that the profile was not armed.
+- While start after restart waits for Shizuku, the notification says so, and its Stop ends the wait. If Shizuku is not ready within five minutes, an alert says that the profile was not armed, and home offers Start once Shizuku runs.
 - Settings point to Android's battery optimization page when keep armed or start after restart is on and the system may still stop EtherTether.
-- An exported log starts with the EtherTether, Android, tethering module and Shizuku versions, the phone model and the automation settings, for bug reports. A new issue form collects compatibility reports.
+- An exported log starts with the EtherTether, Android, tethering module and Shizuku versions, the phone model and the automation, alert and language settings, for bug reports. A new issue form collects compatibility reports.
 - A long press on the Quick Settings tile opens the app.
 - When tethering stops right after Data Saver was switched on, the message and alert name Data Saver. When a device policy does not allow tethering, home says so instead of showing the general error 3. Neither ever blocks a start.
 - Every start, also from the tile, the widget, keep armed and start after restart, warns in the log when the profile's address range overlaps a network the phone uses.
@@ -29,6 +29,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ### Changed
 
 - Updated Jetpack Compose to 1.13 with Material 3 1.5.0, kotlinx-serialization-json to 1.13.0 and AndroidX DataStore to 1.3.0.
+- The overlap check, in the profile editor too, covers every network of the phone (Wi-Fi, mobile data, VPN), not only the default one.
 - When Shizuku access was denied, the hint names the empty authorized-apps list of Shizuku 13.6.0 on Android 17 and points to the README. Settings says Shizuku starts by itself after a restart on Android 13 to 16, not on later versions.
 
 ## [1.0.0] - 2026-10-28

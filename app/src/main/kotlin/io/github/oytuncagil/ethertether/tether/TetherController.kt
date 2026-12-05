@@ -24,6 +24,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -82,6 +83,10 @@ class TetherController(
     @Volatile
     private var runningStart: Job? = null
 
+    /** Start after restart's wait for Shizuku, so Stop can end it. */
+    @Volatile
+    private var bootWait: Job? = null
+
     /** Completes once the profile armed before the app ended was restored, or found nothing to restore. */
     private val restoreDone = CompletableDeferred<Unit>()
 
@@ -96,6 +101,14 @@ class TetherController(
     /** [limits] at the last start, to tell whether Data Saver was switched on since. */
     @Volatile
     private var limitsAtStart: TetherLimits? = null
+
+    /**
+     * True when the profile in [TetherState.resumeProfileId] served when Shizuku stopped, or
+     * Android's broadcast showed it serving later. If it no longer serves when Shizuku returns,
+     * it stopped in the meantime and is not armed again.
+     */
+    @Volatile
+    private var resumeServed = false
 
     /** The current state. */
     val state: StateFlow<TetherState> = mutableState.asStateFlow()
@@ -126,15 +139,31 @@ class TetherController(
     /**
      * After a reboot Shizuku may need a while (or the user) to start: waits up to [waitMs] for it,
      * checking again on every change in [shizukuChanges] (no polling), then starts. False when
-     * Shizuku did not become ready in time.
+     * Shizuku did not become ready in time, or when the user started or stopped in the meantime
+     * (Stop ends the wait at once).
      */
     suspend fun startAfterBoot(shizukuChanges: Flow<Int>, waitMs: Long): Boolean {
         log.info(TAG, "boot: waiting for Shizuku")
+        val token = generation
         mutableState.update { it.copy(waitingForShizuku = true) }
         val ready = try {
-            withTimeoutOrNull(waitMs) { shizukuChanges.first { refreshReadiness() == EngineReadiness.Ready } }
+            coroutineScope {
+                val wait = async { withTimeoutOrNull(waitMs) { shizukuChanges.first { refreshReadiness() == EngineReadiness.Ready } } }
+                bootWait = wait
+                wait.await()
+            }
+        } catch (e: CancellationException) {
+            // Ended by Stop: carry on unless the caller itself was cancelled.
+            if (!currentCoroutineContext().isActive) throw e
+            log.info(TAG, "boot: stopped while waiting for Shizuku; not starting")
+            return false
         } finally {
+            bootWait = null
             mutableState.update { it.copy(waitingForShizuku = false) }
+        }
+        if (token != generation) {
+            log.info(TAG, "boot: started or stopped in the meantime; not starting")
+            return false
         }
         if (ready == null) {
             log.warn(TAG, "boot: Shizuku did not become ready; not starting")
@@ -159,11 +188,15 @@ class TetherController(
         }
     }
 
-    /** Stops tethering and disarms. A start in progress is interrupted first. */
+    /** Stops tethering and disarms. A start in progress, or start after restart's wait for Shizuku, is ended first. */
     suspend fun stop() {
         generation++
         runningStart?.let {
             log.info(TAG, "stop: interrupting the start in progress")
+            it.cancel()
+        }
+        bootWait?.let {
+            log.info(TAG, "stop: ending the wait for Shizuku after the restart")
             it.cancel()
         }
         mutex.withLock {
@@ -187,8 +220,9 @@ class TetherController(
 
     /**
      * Shizuku's binder came (back): reads the real state, which also ends an "unknown" state. A
-     * profile that was armed when Shizuku stopped is watched again if Android still serves it, or
-     * armed again if not, as after the app was ended ([restoreArmed]).
+     * profile that was armed when Shizuku stopped is watched again if Android still serves it. A
+     * request that still waited for the adapter is sent again, as after the app was ended
+     * ([restoreArmed]); tethering that served but stopped in the meantime is reported instead.
      */
     suspend fun onShizukuBack() {
         if (refreshReadiness() != EngineReadiness.Ready) return
@@ -200,16 +234,23 @@ class TetherController(
             if (profile == null) {
                 log.warn(TAG, "Shizuku back: profile $resumeId is gone, not arming it again")
             } else {
-                resumeLocked(profile, reason = "Shizuku back")
+                resumeLocked(profile, reason = "Shizuku back", servedBefore = resumeServed)
             }
-            mutableState.update { it.copy(resumeProfileId = null) }
+            if (profile == null || refreshReadiness() == EngineReadiness.Ready) {
+                mutableState.update { it.copy(resumeProfileId = null) }
+            } else {
+                // Shizuku stopped again during the resume: the profile waits for its next return.
+                markUnknown(resume = resumeId)
+            }
         }
         readStatus(clearError = true)
     }
 
     /**
      * Android's broadcast of the tethered interfaces, which needs no Shizuku. While Shizuku is
-     * away it shows whether Ethernet tethering still serves, and tells the user when it stops.
+     * away it shows whether Ethernet tethering still serves. When it reports the end of tethering
+     * EtherTether had armed, the user is told, and the profile is not armed again when Shizuku
+     * returns: as with Shizuku running, the user or the phone wanted it off.
      */
     fun onSystemTethering(update: SystemTethering) {
         system = update
@@ -217,12 +258,29 @@ class TetherController(
         if (!before.statusUnknown) return
         val serving = update.ethernetServing(lastInterface)
         if (serving == before.systemServing) return
-        mutableState.update { it.copy(systemServing = serving) }
         if (serving != null) {
+            if (before.resumeProfileId != null) resumeServed = true
+            mutableState.update { it.copy(systemServing = serving) }
             log.info(TAG, "Android reports ${serving.first} serving (${serving.second}) while Shizuku is away")
-        } else {
+            return
+        }
+        if (before.readiness == EngineReadiness.Ready) {
+            // Shizuku is back and the engine's status follows at once; it decides.
+            mutableState.update { it.copy(systemServing = null) }
+            return
+        }
+        // Android reports that nothing serves: the state is known again.
+        var ended: String? = null
+        mutableState.update {
+            ended = it.resumeProfileId
+            it.copy(statusUnknown = false, systemServing = null, resumeProfileId = null)
+        }
+        val profileId = ended
+        if (profileId == null) {
             log.info(TAG, "Android reports Ethernet tethering stopped while Shizuku is away")
-            raise(WatchdogEvent.STOPPED_WITHOUT_SHIZUKU, before.profileId)
+        } else {
+            log.info(TAG, "Android reports Ethernet tethering for $profileId stopped while Shizuku is away; not arming it again")
+            raise(WatchdogEvent.STOPPED_WITHOUT_SHIZUKU, profileId)
         }
     }
 
@@ -319,19 +377,23 @@ class TetherController(
 
     /**
      * After Shizuku stopped, a serving or armed state can no longer be read or changed. An armed
-     * profile is kept in [TetherState.resumeProfileId] for [onShizukuBack].
+     * profile, or [resume] when given, is kept in [TetherState.resumeProfileId] for [onShizukuBack].
      */
-    private fun markUnknown() {
+    private fun markUnknown(resume: String? = null) {
         val current = mutableState.value
-        if (!current.serving && !current.armed && !current.rearming && !current.statusUnknown) return
+        if (resume == null && !current.serving && !current.armed && !current.rearming && !current.statusUnknown) return
         log.warn(TAG, "Shizuku stopped: the tethering state is unknown until it runs again")
         generation++
         runningStart?.cancel()
+        var served: Boolean? = null
         mutableState.update {
-            val resume = if (it.armed || it.rearming) it.profileId else it.resumeProfileId
+            val armedNow = it.armed || it.rearming
+            val keep = if (armedNow) it.profileId else resume ?: it.resumeProfileId
             val serving = system?.ethernetServing(lastInterface)
-            it.copy(status = null, armed = false, statusUnknown = true, resumeProfileId = resume, systemServing = serving)
+            served = if (armedNow) it.serving || serving != null else null
+            it.copy(status = null, armed = false, statusUnknown = true, resumeProfileId = keep, systemServing = serving)
         }
+        served?.let { resumeServed = it }
     }
 
     /** Applies a pushed or read status and runs the watchdog. */
@@ -375,14 +437,24 @@ class TetherController(
         mutex.withLock { resumeLocked(profile, reason = "restore") }
     }
 
-    /** Watches [profile] again when Android still serves it; otherwise sends its request again. */
-    private suspend fun resumeLocked(profile: Profile, reason: String) {
+    /**
+     * Watches [profile] again when Android still serves it; otherwise sends its request again.
+     * When it served before ([servedBefore]) but no longer does, it stopped while EtherTether
+     * could not watch: the user is told, and it is not armed again, as the watchdog would do.
+     */
+    private suspend fun resumeLocked(profile: Profile, reason: String, servedBefore: Boolean = false) {
         val status = call { engine.status() }
         if (status?.serving != null) {
             log.info(TAG, "$reason: ${profile.id} still serving, watching it again")
+            // The baseline for telling whether Data Saver was switched on later, as at a start.
+            limitsAtStart = state.value.limits
             onStatus(status)
             mutableState.update { it.copy(armed = true, profileId = profile.id) }
             foreground.ensureRunning()
+        } else if (status != null && servedBefore) {
+            log.info(TAG, "$reason: ${profile.id} stopped while Shizuku was away, not arming it again")
+            onStatus(status)
+            raise(WatchdogEvent.STOPPED_WITHOUT_SHIZUKU, profile.id)
         } else {
             log.info(TAG, "$reason: ${profile.id} was armed, arming again")
             generation++

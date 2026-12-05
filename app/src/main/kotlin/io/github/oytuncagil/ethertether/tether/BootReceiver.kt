@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import io.github.oytuncagil.ethertether.EtherTetherApplication
+import io.github.oytuncagil.ethertether.data.Settings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -30,16 +31,40 @@ class BootReceiver : BroadcastReceiver() {
             try {
                 val settings = withTimeoutOrNull(5_000) { app.settings.settings.first { it.loaded } }
                 // Both broadcasts allow starting a connectedDevice foreground service.
-                if (action == Intent.ACTION_BOOT_COMPLETED && settings?.startAtBoot == true) {
-                    app.log.info("boot", "start after restart is on")
-                    TetherService.boot(context)
-                } else if (action == Intent.ACTION_MY_PACKAGE_REPLACED && settings?.armedProfileId != null) {
-                    app.log.info("update", "updated while armed, restoring")
-                    TetherService.restore(context)
+                when (bootCommand(action, settings)) {
+                    BootCommand.BOOT -> {
+                        app.log.info("boot", "start after restart is on")
+                        TetherService.boot(context)
+                    }
+                    BootCommand.RESTORE -> {
+                        app.log.info("update", "updated while armed, restoring")
+                        TetherService.restore(context)
+                    }
+                    null -> Unit
                 }
             } finally {
                 pending.finish()
             }
         }
     }
+}
+
+/** What [BootReceiver] asks the service to do. */
+enum class BootCommand {
+    /** Wait for Shizuku, then start the selected profile (start after restart). */
+    BOOT,
+
+    /** Restore the profile that was armed before the app was updated. */
+    RESTORE,
+}
+
+/**
+ * The command for the broadcast [action] with the saved [settings] (null when they could not be
+ * read in time): only start after restart starts after a restart, and only an armed profile is
+ * restored after an update.
+ */
+fun bootCommand(action: String?, settings: Settings?): BootCommand? = when {
+    action == Intent.ACTION_BOOT_COMPLETED && settings?.startAtBoot == true -> BootCommand.BOOT
+    action == Intent.ACTION_MY_PACKAGE_REPLACED && settings?.armedProfileId != null -> BootCommand.RESTORE
+    else -> null
 }

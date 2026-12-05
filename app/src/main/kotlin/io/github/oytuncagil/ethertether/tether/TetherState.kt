@@ -23,7 +23,7 @@ enum class WatchdogEvent {
     /** Keep armed could not start again after the adapter was removed. */
     REARM_FAILED,
 
-    /** Start after restart gave up: Shizuku did not run within the wait after the phone started. */
+    /** Start after restart gave up: Shizuku was not ready within the wait after the phone started. */
     SHIZUKU_NOT_STARTED,
 
     /** Android's broadcast showed Ethernet tethering ending while Shizuku was away. */
@@ -48,7 +48,8 @@ enum class WatchdogEvent {
  * @property statusUnknown true after Shizuku stopped while tethering ran or was armed: Android may
  *   still serve, but EtherTether can neither see nor stop it until Shizuku runs again
  * @property resumeProfileId the profile that was armed when Shizuku stopped; it is watched or armed
- *   again when Shizuku runs again, unless the user starts or stops before that
+ *   again when Shizuku runs again, unless the user starts or stops before that or it stopped
+ *   serving in the meantime
  * @property waitingForShizuku true while start after restart waits for Shizuku
  * @property systemServing while [statusUnknown]: the Ethernet interface and scope that Android's
  *   own broadcast reports serving (read without Shizuku), or null when it reports none
@@ -73,8 +74,14 @@ data class TetherState(
     /** True when Android reports Ethernet tethering as serving. */
     val serving: Boolean get() = status?.serving != null
 
-    /** True while the foreground service must run: serving, armed, re-arming or busy. */
-    val active: Boolean get() = serving || armed || rearming || operation != null
+    /**
+     * True while the foreground service must run: serving, armed, re-arming, busy, or with an
+     * armed profile that waits for Shizuku to return (so the app is still there to hear it).
+     */
+    val active: Boolean get() = serving || armed || rearming || operation != null || waitingToResume
+
+    /** True while Shizuku is away and the profile that was armed waits for it. */
+    val waitingToResume: Boolean get() = statusUnknown && resumeProfileId != null
 
     /** True when armed but no adapter serves yet. */
     val waitingForAdapter: Boolean get() = armed && !serving && operation == null

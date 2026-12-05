@@ -73,6 +73,10 @@ fun homeMessage(state: TetherState): HomeMessage? {
         val message = Message(UiText(R.string.home_adapter_back), UiText(R.string.home_adapter_back_next), Tone.ACTION)
         return HomeMessage(message, HomeAction.START, secondary = HomeAction.DISMISS)
     }
+    if (state.event == WatchdogEvent.SHIZUKU_NOT_STARTED && !state.active) {
+        // Shown once Shizuku is ready (before that, the readiness message): offer the start that was missed.
+        return HomeMessage(WatchdogEvent.SHIZUKU_NOT_STARTED.message(), HomeAction.START, secondary = HomeAction.DISMISS)
+    }
     state.event?.let { return HomeMessage(it.message(), HomeAction.DISMISS) }
     state.lastError?.let { return HomeMessage(it.message(), null) }
     val report = state.lastReport

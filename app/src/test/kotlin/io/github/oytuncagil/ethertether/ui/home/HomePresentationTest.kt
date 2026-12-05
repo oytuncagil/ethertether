@@ -49,9 +49,22 @@ class HomePresentationTest {
     fun watchdogEventsCanBeDismissed() {
         WatchdogEvent.entries.forEach { event ->
             val message = homeMessage(ready.copy(event = event))
-            assertEquals(HomeAction.DISMISS, message?.action)
+            val expected = if (event == WatchdogEvent.SHIZUKU_NOT_STARTED) HomeAction.START to HomeAction.DISMISS else HomeAction.DISMISS to null
+            assertEquals(event.name, expected, message?.action to message?.secondary)
             assertEquals(event.message(), message?.message)
         }
+    }
+
+    @Test
+    fun aMissedStartAfterRestartIsOfferedOnceShizukuRuns() {
+        val waiting = homeMessage(TetherState(readiness = EngineReadiness.ShizukuNotRunning, event = WatchdogEvent.SHIZUKU_NOT_STARTED))
+        assertEquals("until Shizuku runs, its own message", UiText(R.string.readiness_not_running), waiting?.message?.title)
+        assertEquals(HomeAction.SETUP, waiting?.action)
+        val missed = homeMessage(ready.copy(event = WatchdogEvent.SHIZUKU_NOT_STARTED, status = idleStatus()))
+        assertEquals(UiText(R.string.alert_shizuku_not_started), missed?.message?.title)
+        assertEquals(UiText(R.string.event_shizuku_not_started_next), missed?.message?.next)
+        assertEquals(HomeAction.START, missed?.action)
+        assertEquals(HomeAction.DISMISS, missed?.secondary)
     }
 
     @Test
