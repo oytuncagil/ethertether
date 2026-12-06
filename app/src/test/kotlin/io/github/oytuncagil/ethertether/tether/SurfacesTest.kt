@@ -71,6 +71,19 @@ class SurfacesTest {
     }
 
     @Test
+    fun theServiceStopsOnlyWhenNothingNeedsIt() {
+        val idle = TetherState(readiness = EngineReadiness.Ready)
+        assertTrue(TetherService.mayStop(idle, commands = 0, seenActive = true, inGrace = false))
+        val stopWaits = TetherState(statusUnknown = true, stopPending = true)
+        assertFalse("a stop waits for Shizuku", TetherService.mayStop(stopWaits, commands = 0, seenActive = true, inGrace = false))
+        assertFalse("serving", TetherService.mayStop(ready.copy(armed = true, status = servingStatus()), commands = 0, seenActive = true, inGrace = false))
+        assertFalse("a command runs", TetherService.mayStop(idle, commands = 1, seenActive = true, inGrace = false))
+        assertFalse("just started, before the controller is busy", TetherService.mayStop(idle, commands = 0, seenActive = false, inGrace = true))
+        assertTrue("busy once, then idle again", TetherService.mayStop(idle, commands = 0, seenActive = true, inGrace = true))
+        assertTrue("the grace time is over", TetherService.mayStop(idle, commands = 0, seenActive = false, inGrace = false))
+    }
+
+    @Test
     fun whileAnArmedProfileWaitsForShizukuTheNotificationSaysSo() {
         Notifications.createChannels(context)
         val extras = Notifications.ongoing(context, TetherState(statusUnknown = true, resumeProfileId = "preset-car"), "Car").extras

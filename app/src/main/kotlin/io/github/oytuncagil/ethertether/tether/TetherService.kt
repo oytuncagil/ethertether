@@ -103,7 +103,7 @@ class TetherService : LifecycleService() {
 
     /** Stops the service when nothing needs it and no command runs. True when it stopped. */
     private fun stopIfIdle(state: TetherState): Boolean {
-        if (state.keepsService || commands > 0 || (!seenActive && graceJob?.isActive == true)) return false
+        if (!mayStop(state, commands, seenActive, graceJob?.isActive == true)) return false
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
         return true
@@ -115,6 +115,14 @@ class TetherService : LifecycleService() {
         @Volatile
         var running = false
             private set
+
+        /**
+         * True when the service may stop: nothing in [state] needs it ([TetherState.keepsService]),
+         * no command runs, and, until the state needed it once, the grace time after its start is
+         * over.
+         */
+        internal fun mayStop(state: TetherState, commands: Int, seenActive: Boolean, inGrace: Boolean): Boolean =
+            !state.keepsService && commands <= 0 && (seenActive || !inGrace)
 
         private const val TAG = "service"
         private const val GRACE_MS = 10_000L

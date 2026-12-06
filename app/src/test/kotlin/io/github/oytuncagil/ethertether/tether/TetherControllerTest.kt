@@ -692,6 +692,8 @@ class TetherControllerTest {
         controller.start()
         runCurrent()
         assertTrue("armed, waiting for the adapter", controller.state.value.armed)
+        // Android's broadcast shows nothing serving: it cannot show a request that waits.
+        controller.onSystemTethering(SystemTethering(sdkInt = 36))
         // Shizuku dies during the stop, before its listener has reported it.
         readiness = EngineReadiness.ShizukuNotRunning
         engine.unavailable = EngineUnavailable(UnavailableReason.DIED, "binder died")
@@ -706,6 +708,134 @@ class TetherControllerTest {
         controller.onShizukuBack()
         runCurrent()
         assertEquals("Android's waiting request is cancelled now", 1, engine.stops)
+        assertFalse(controller.state.value.keepsService)
+    }
+
+    @Test
+    fun aStopWaitingForShizukuIsSentOnceItsPermissionIsGranted() = runTest {
+        val controller = controller(Settings(loaded = true, alertOnExternalStop = false))
+        stopWhileShizukuIsAway(controller)
+        // Shizuku returns without EtherTether's permission; the user grants it afterwards.
+        readiness = EngineReadiness.PermissionRequired
+        controller.onShizukuBack()
+        runCurrent()
+        assertTrue(controller.state.value.stopPending)
+        assertEquals(0, engine.stops)
+        readiness = EngineReadiness.Ready
+        controller.refreshReadiness()
+        runCurrent()
+        assertEquals("sent although Shizuku's binder did not come again", 1, engine.stops)
+        assertFalse(controller.state.value.keepsService)
+        controller.refreshReadiness()
+        runCurrent()
+        assertEquals("sent once", 1, engine.stops)
+    }
+
+    @Test
+    fun anArmedProfileIsWatchedAgainOnceShizukusPermissionIsGranted() = runTest {
+        val controller = controller(Settings(loaded = true, alertOnExternalStop = false))
+        controller.start()
+        runCurrent()
+        readiness = EngineReadiness.ShizukuNotRunning
+        controller.onShizukuLost()
+        readiness = EngineReadiness.PermissionRequired
+        controller.onShizukuBack()
+        runCurrent()
+        assertEquals("preset-car", controller.state.value.resumeProfileId)
+        readiness = EngineReadiness.Ready
+        controller.refreshReadiness()
+        runCurrent()
+        val state = controller.state.value
+        assertNull(state.resumeProfileId)
+        assertTrue(state.armed && state.serving && !state.statusUnknown)
+        assertEquals("watched, not started again", 1, engine.started.size)
+    }
+
+    /**
+     * Starts [controller] serving, then stops it: the stop reaches Android, which reports the end,
+     * but Shizuku dies before it answers. With [lostFirst], Shizuku's listener reports the loss
+     * before the broadcast.
+     */
+    private suspend fun TestScope.stopThatAndroidEndsWhileShizukuDies(controller: TetherController, lostFirst: Boolean) {
+        controller.start()
+        runCurrent()
+        controller.onSystemTethering(SystemTethering(tethered = listOf("eth0"), sdkInt = 36))
+        assertTrue(controller.state.value.serving)
+        engine.beforeStop = {
+            readiness = EngineReadiness.ShizukuNotRunning
+            engine.unavailable = EngineUnavailable(UnavailableReason.DIED, "binder died")
+            if (lostFirst) controller.onShizukuLost()
+            controller.onSystemTethering(SystemTethering(sdkInt = 36))
+        }
+        controller.stop()
+        runCurrent()
+    }
+
+    @Test
+    fun aStopThatAndroidReportsDoneIsNotKeptWhenShizukuDiesDuringIt() = runTest {
+        listOf(false, true).forEach { lostFirst ->
+            alerts.clear()
+            engine.beforeStop = null
+            engine.unavailable = null
+            readiness = EngineReadiness.Ready
+            val controller = controller(Settings(loaded = true, alertOnExternalStop = false))
+            stopThatAndroidEndsWhileShizukuDies(controller, lostFirst)
+            val state = controller.state.value
+            assertFalse("nothing is left to stop (lost first: $lostFirst)", state.stopPending)
+            assertFalse("Android's broadcast shows that nothing serves (lost first: $lostFirst)", state.statusUnknown)
+            assertFalse(state.keepsService)
+            assertTrue("nobody is told that a stop waits (lost first: $lostFirst)", alerts.isEmpty())
+        }
+    }
+
+    @Test
+    fun aPendingStopThatAndroidReportsDoneWhileItIsSentIsNotKept() = runTest {
+        val controller = controller(Settings(loaded = true, alertOnExternalStop = false))
+        controller.start()
+        runCurrent()
+        readiness = EngineReadiness.ShizukuNotRunning
+        controller.onShizukuLost()
+        controller.onSystemTethering(SystemTethering(tethered = listOf("eth0"), sdkInt = 36))
+        engine.unavailable = EngineUnavailable(UnavailableReason.BIND_FAILED, "binder haven't been received")
+        controller.stop()
+        runCurrent()
+        assertTrue(controller.state.value.stopPending)
+        engine.unavailable = null
+        readiness = EngineReadiness.Ready
+        // Shizuku is back and the engine reports tethering still on. The stop reaches Android,
+        // which reports the end, but Shizuku dies again before it answers.
+        engine.beforeStop = {
+            controller.onStatus(servingStatus())
+            readiness = EngineReadiness.ShizukuNotRunning
+            engine.unavailable = EngineUnavailable(UnavailableReason.DIED, "binder died")
+            controller.onSystemTethering(SystemTethering(sdkInt = 36))
+        }
+        controller.onShizukuBack()
+        runCurrent()
+        val state = controller.state.value
+        assertFalse("nothing is left to send", state.stopPending)
+        assertFalse(state.statusUnknown)
+        assertFalse(state.keepsService)
+    }
+
+    @Test
+    fun aPendingStopThatAndroidEndsWhileItIsSentIsNotKeptAgain() = runTest {
+        engine.adapterPresent = false
+        val controller = controller(Settings(loaded = true, alertOnExternalStop = false))
+        stopWhileShizukuIsAway(controller)
+        assertNull("the request only waited for the adapter", controller.state.value.systemServing)
+        // While the stop is sent, Shizuku dies again, and the adapter serves for a moment before
+        // Android reports the end.
+        engine.beforeStop = {
+            readiness = EngineReadiness.ShizukuNotRunning
+            engine.unavailable = EngineUnavailable(UnavailableReason.DIED, "binder died")
+            controller.onShizukuLost()
+            controller.onSystemTethering(SystemTethering(tethered = listOf("eth0"), sdkInt = 36))
+            controller.onSystemTethering(SystemTethering(sdkInt = 36))
+        }
+        controller.onShizukuBack()
+        runCurrent()
+        assertFalse("the broadcast ended the wait", controller.state.value.stopPending)
         assertFalse(controller.state.value.keepsService)
     }
 

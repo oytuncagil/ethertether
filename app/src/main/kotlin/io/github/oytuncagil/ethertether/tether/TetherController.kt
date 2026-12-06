@@ -128,11 +128,26 @@ class TetherController(
     /** Waits until the profile armed before the app ended was restored (after an app update, for example). */
     suspend fun awaitRestore() = restoreDone.await()
 
-    /** Checks Shizuku and the [TetherLimits] again; returns Shizuku's readiness. Call when Shizuku's binder came or went. */
-    fun refreshReadiness(): EngineReadiness {
+    /**
+     * Checks Shizuku and the [TetherLimits] again; returns Shizuku's readiness. Call when Shizuku's
+     * binder came or went, or its permission may have changed. Shizuku can become ready without its
+     * binder coming again, when the permission is granted after it returned, for example: if the
+     * state still waits for Shizuku then (a stop to send, a profile to resume, a state to read),
+     * [onShizukuBack] runs too.
+     */
+    fun refreshReadiness(): EngineReadiness = checkReadiness(followUp = true)
+
+    private fun checkReadiness(followUp: Boolean): EngineReadiness {
         val readiness = readinessCheck()
         val now = limits()
-        mutableState.update { it.copy(readiness = readiness, limits = now) }
+        var back = false
+        mutableState.update {
+            back = readiness == EngineReadiness.Ready && it.readiness != EngineReadiness.Ready &&
+                (it.statusUnknown || it.stopPending || it.resumeProfileId != null)
+            it.copy(readiness = readiness, limits = now)
+        }
+        // Launched, not called: many callers hold the lock that onShizukuBack takes.
+        if (back && followUp) scope.launch { onShizukuBack() }
         return readiness
     }
 
@@ -207,6 +222,7 @@ class TetherController(
             mutableState.update { it.copy(armed = false, resumeProfileId = null, stopPending = false, operation = Operation.STOPPING) }
             var report: EngineReport? = null
             var pending = false
+            var ended = false
             try {
                 report = call { engine.stop() }
                 if (report == null && before.statusUnknown && refreshReadiness() == EngineReadiness.Ready) {
@@ -214,16 +230,19 @@ class TetherController(
                     report = call { engine.stop() }
                 }
                 // Shizuku is away: Android's tethering, serving or waiting, goes on. The stop is
-                // kept for Shizuku's return, and the service stays to send it. With Shizuku
-                // running, a failed stop is not kept: the state read next shows what still runs.
+                // kept for Shizuku's return, and the service stays to send it, unless Android's
+                // broadcast shows that the tethering ended meanwhile. With Shizuku running, a
+                // failed stop is not kept: the state read next shows what still runs.
                 val request = before.serving || before.armed || before.rearming || before.resumeProfileId != null || before.statusUnknown
-                pending = report == null && request && refreshReadiness() != EngineReadiness.Ready
+                ended = report == null && endedPerBroadcast(before)
+                pending = report == null && request && !ended && refreshReadiness() != EngineReadiness.Ready
             } finally {
                 // One step, so the service never sees a moment with nothing to keep it running.
                 // The user's stop wins, also over a re-arm that the loss of Shizuku kept meanwhile.
-                mutableState.update { it.withPendingStop(pending).copy(operation = null, lastReport = report ?: it.lastReport, resumeProfileId = null) }
+                mutableState.update { it.withPendingStop(pending, ended).copy(operation = null, lastReport = report ?: it.lastReport, resumeProfileId = null) }
             }
             log.info(TAG, "stop: ${report?.outcome ?: "engine unavailable"}")
+            if (ended) log.info(TAG, "stop: Android reports Ethernet tethering stopped")
             if (pending) {
                 log.warn(TAG, "stop: Shizuku is away; the stop is sent when it runs again")
                 alerts.show(WatchdogEvent.STOP_PENDING, state.value.profileId)
@@ -245,7 +264,7 @@ class TetherController(
      * ([restoreArmed]); tethering that served but stopped in the meantime is reported instead.
      */
     suspend fun onShizukuBack() {
-        if (refreshReadiness() != EngineReadiness.Ready) return
+        if (checkReadiness(followUp = false) != EngineReadiness.Ready) return
         // Under the lock, so a stop that is just deciding to wait for Shizuku is sent too.
         sendPendingStop()
         val resumeId = state.value.resumeProfileId ?: return readStatus(clearError = true)
@@ -270,11 +289,13 @@ class TetherController(
 
     /**
      * Sends the stop the user asked for while Shizuku was away, unless a start or stop came since.
-     * It is kept only when Shizuku is away again; with Shizuku running, a stop that still fails is
-     * dropped, and the state read next shows what still runs.
+     * It is kept only when Shizuku is away again and Android's broadcast has not ended the
+     * tethering meanwhile; with Shizuku running, a stop that still fails is dropped, and the state
+     * read next shows what still runs.
      */
     private suspend fun sendPendingStop() = mutex.withLock {
-        if (!state.value.stopPending) return@withLock
+        val before = state.value
+        if (!before.stopPending) return@withLock
         log.info(TAG, "Shizuku back: sending the stop asked while it was away")
         var report = call { engine.stop() }
         if (report == null && refreshReadiness() == EngineReadiness.Ready) {
@@ -282,17 +303,36 @@ class TetherController(
             report = call { engine.stop() }
         }
         log.info(TAG, "stop: ${report?.outcome ?: "engine unavailable"}")
-        val keep = report == null && refreshReadiness() != EngineReadiness.Ready
-        if (report == null && !keep) log.warn(TAG, "Shizuku back: the stop asked while it was away failed; it is not kept")
+        // A broadcast that ended the tethering during the send has also ended the wait.
+        val ended = report == null && endedPerBroadcast(before)
+        val keep = report == null && state.value.stopPending && !ended && refreshReadiness() != EngineReadiness.Ready
+        if (ended) {
+            log.info(TAG, "Shizuku back: Android reports Ethernet tethering stopped")
+        } else if (report == null && !keep) {
+            log.warn(TAG, "Shizuku back: the stop asked while it was away failed; it is not kept")
+        }
         // The stop wins over a profile that a later loss of Shizuku kept for its return.
-        mutableState.update { it.withPendingStop(keep).copy(lastReport = report ?: it.lastReport, resumeProfileId = null) }
+        mutableState.update { it.withPendingStop(keep, ended).copy(lastReport = report ?: it.lastReport, resumeProfileId = null) }
+    }
+
+    /**
+     * True when tethering that served in [before] has ended by Android's latest broadcast, which
+     * needs no Shizuku. Tethering that only waited for the adapter is not in the broadcast, so the
+     * broadcast cannot tell that it ended.
+     */
+    private fun endedPerBroadcast(before: TetherState): Boolean {
+        val served = before.serving || before.systemServing != null
+        val latest = system ?: return false
+        return served && latest.ethernetServing(lastInterface) == null
     }
 
     /**
      * This state with a stop that waits for Shizuku when [pending], or without one. A waiting stop
-     * makes the state unknown, as Shizuku is away, so Android's broadcast can still end it.
+     * makes the state unknown, as Shizuku is away, so Android's broadcast can still end it. When
+     * the broadcast has [ended] the tethering, the state is known again: nothing serves.
      */
-    private fun TetherState.withPendingStop(pending: Boolean): TetherState = when {
+    private fun TetherState.withPendingStop(pending: Boolean, ended: Boolean = false): TetherState = when {
+        ended -> copy(stopPending = false, statusUnknown = false, systemServing = null)
         !pending -> copy(stopPending = false)
         statusUnknown -> copy(stopPending = true)
         else -> copy(stopPending = true, statusUnknown = true, status = null, systemServing = system?.ethernetServing(lastInterface))

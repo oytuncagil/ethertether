@@ -11,7 +11,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
-- When Shizuku comes back after it stopped, a profile that was armed is watched again if Android still serves it, or its request is sent again if it still waited for the adapter. Until then the notification says "Waiting for Shizuku" and keeps EtherTether running, with Stop.
+- When Shizuku comes back after it stopped, or its permission is granted after it came back, a profile that was armed is watched again if Android still serves it, or its request is sent again if it still waited for the adapter. Until then the notification says "Waiting for Shizuku" and keeps EtherTether running, with Stop.
 - While Shizuku is away, Android's own tethering broadcast shows whether Ethernet tethering still serves (state "On" with the interface and scope). When tethering EtherTether armed ends meanwhile, an alert says so, and the profile is not armed again when Shizuku returns. A Stop while Shizuku is away says that it could not reach Android yet, points to Android's tethering settings, and is sent when Shizuku runs again; until then the notification stays and says so.
 - After an update of EtherTether while a profile was armed, the profile is watched or armed again without opening the app.
 - While start after restart waits for Shizuku, the notification says so, and its Stop ends the wait. If Shizuku is not ready within five minutes, an alert says that the profile was not armed, and home offers Start once Shizuku runs.
