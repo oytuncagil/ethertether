@@ -47,11 +47,15 @@ object Notifications {
         )
     }
 
-    /** The ongoing notification for [state], with a Stop action; [profileName] names the profile. */
+    /**
+     * The ongoing notification for [state], with a Stop action unless a stop already waits for
+     * Shizuku; [profileName] names the profile.
+     */
     fun ongoing(context: Context, state: TetherState, profileName: String?): Notification {
         val title = context.getString(ongoingTitle(state))
         val serving = state.status?.serving
         val text = when {
+            state.stopPending -> context.getString(R.string.notification_text_stop_pending)
             state.waitingForShizuku || state.waitingToResume -> context.getString(R.string.notification_text_waiting_shizuku)
             serving != null -> context.getString(
                 if (serving.second == ServingScope.LOCAL) R.string.notification_text_local else R.string.notification_text_shared,
@@ -60,7 +64,7 @@ object Notifications {
             )
             else -> profileName.orEmpty()
         }
-        return NotificationCompat.Builder(context, CHANNEL_ONGOING)
+        val builder = NotificationCompat.Builder(context, CHANNEL_ONGOING)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(text)
@@ -68,8 +72,9 @@ object Notifications {
             .setOnlyAlertOnce(true)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(openApp(context))
-            .addAction(stopAction(context))
-            .build()
+        // A second Stop could not reach Android either; the first one is sent when Shizuku runs.
+        if (!state.stopPending) builder.addAction(stopAction(context))
+        return builder.build()
     }
 
     /**
@@ -120,6 +125,8 @@ object Notifications {
         state.operation == Operation.STARTING -> R.string.notification_starting
         state.operation == Operation.STOPPING -> R.string.notification_stopping
         state.serving -> R.string.notification_on
+        // A re-arm that a stop ended may still be in its pause; the stop waits for Shizuku.
+        state.stopPending -> R.string.notification_waiting_shizuku
         state.rearming -> R.string.notification_rearming
         state.waitingForShizuku || state.waitingToResume -> R.string.notification_waiting_shizuku
         else -> R.string.notification_waiting
