@@ -34,7 +34,8 @@ class SurfacesTest {
 
     @Test
     fun widgetFollowsTheState() {
-        assertEquals(WidgetContent(R.string.widget_off, "Car", R.string.action_start, true), widgetContent(ready, "Car"))
+        assertEquals(WidgetContent(R.string.widget_off, "Car", R.string.action_start, true, stops = false), widgetContent(ready, "Car"))
+        assertTrue("its button sends the Stop it shows", widgetContent(ready.copy(armed = true, status = servingStatus()), "Car").stops)
         assertEquals(R.string.widget_on, widgetContent(ready.copy(armed = true, status = servingStatus()), "Car").title)
         assertEquals(R.string.action_stop, widgetContent(ready.copy(armed = true, status = servingStatus()), "Car").action)
         assertEquals(R.string.widget_waiting, widgetContent(ready.copy(armed = true, status = noAdapterStatus()), "Car").title)
@@ -84,6 +85,25 @@ class SurfacesTest {
     }
 
     @Test
+    fun theWidgetButtonSendsWhatItShows() {
+        assertEquals("io.github.oytuncagil.ethertether.action.STOP", TetherService.widgetIntent(context, stops = true).action)
+        assertEquals("io.github.oytuncagil.ethertether.action.START", TetherService.widgetIntent(context, stops = false).action)
+    }
+
+    @Test
+    fun onlyEtherTethersOwnWorkStartsTheService() {
+        val elsewhere = ready.copy(status = servingStatus())
+        assertTrue("tethering started elsewhere keeps a running service", elsewhere.keepsService)
+        assertFalse("but does not start one", elsewhere.startsService)
+        assertTrue(ready.copy(armed = true).startsService)
+        assertTrue(ready.copy(rearming = true).startsService)
+        assertTrue(ready.copy(operation = Operation.STARTING).startsService)
+        assertTrue(TetherState(statusUnknown = true, resumeProfileId = "preset-car").startsService)
+        assertTrue(TetherState(statusUnknown = true, stopPending = true).startsService)
+        assertFalse(ready.startsService)
+    }
+
+    @Test
     fun whileAnArmedProfileWaitsForShizukuTheNotificationSaysSo() {
         Notifications.createChannels(context)
         val extras = Notifications.ongoing(context, TetherState(statusUnknown = true, resumeProfileId = "preset-car"), "Car").extras
@@ -103,6 +123,8 @@ class SurfacesTest {
         assertEquals(BootCommand.RESTORE, bootCommand(update, armed))
         assertEquals(BootCommand.RESTORE, bootCommand(update, armed.copy(startAtBoot = true)))
         assertNull("an update does not start a profile that was not armed", bootCommand(update, atBoot))
+        assertEquals("a stop that waited is sent after an update", BootCommand.RESTORE, bootCommand(update, Settings(loaded = true, stopPending = true)))
+        assertNull("nor after a restart", bootCommand(boot, Settings(loaded = true, stopPending = true)))
         assertNull("settings not read in time", bootCommand(boot, null))
         assertNull(bootCommand(update, null))
         assertNull(bootCommand(Intent.ACTION_LOCKED_BOOT_COMPLETED, atBoot))

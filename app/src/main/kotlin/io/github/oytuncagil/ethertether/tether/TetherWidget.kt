@@ -36,8 +36,12 @@ import io.github.oytuncagil.ethertether.MainActivity
 import io.github.oytuncagil.ethertether.R
 import io.github.oytuncagil.ethertether.backend.EngineReadiness
 
-/** What the widget shows, taken from the controller state. */
-data class WidgetContent(val title: Int, val profile: String, val action: Int, val canToggle: Boolean)
+/**
+ * What the widget shows, taken from the controller state.
+ *
+ * @property stops true when the button is Stop, false when it is Start
+ */
+data class WidgetContent(val title: Int, val profile: String, val action: Int, val canToggle: Boolean, val stops: Boolean)
 
 /** The widget content for [state]; [profileName] is the profile it would start or runs. */
 fun widgetContent(state: TetherState, profileName: String): WidgetContent {
@@ -49,7 +53,7 @@ fun widgetContent(state: TetherState, profileName: String): WidgetContent {
         else -> R.string.widget_off
     }
     val action = if (state.active) R.string.action_stop else R.string.action_start
-    return WidgetContent(title, profileName, action, ready)
+    return WidgetContent(title, profileName, action, ready, stops = state.active)
 }
 
 /**
@@ -89,7 +93,7 @@ private fun WidgetBody(context: Context, content: WidgetContent) {
         Text(content.profile, style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant), maxLines = 1)
         Spacer(GlanceModifier.height(8.dp))
         val onClick = if (content.canToggle) {
-            actionStartService(TetherService.toggleIntent(context), isForegroundService = true)
+            actionStartService(TetherService.widgetIntent(context, content.stops), isForegroundService = true)
         } else {
             actionStartActivity<MainActivity>()
         }

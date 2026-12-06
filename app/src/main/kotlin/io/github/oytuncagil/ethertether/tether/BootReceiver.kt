@@ -18,8 +18,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  * After the phone starts, arms the selected profile when the user turned on "Start after
  * restart". The service then waits for Shizuku; without Shizuku nothing happens.
  *
- * After EtherTether itself was updated, Android ended the old app; a profile that was armed is
- * then restored at once, as after any other end of the app, instead of only on the next opening.
+ * After EtherTether itself was updated, Android ended the old app; a profile that was armed, or
+ * a stop that waited for Shizuku, is then restored at once, as after any other end of the app,
+ * instead of only on the next opening.
  */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -42,6 +43,10 @@ class BootReceiver : BroadcastReceiver() {
                     }
                     null -> Unit
                 }
+            } catch (e: IllegalStateException) {
+                // ForegroundServiceStartNotAllowedException, should Android refuse after all: the
+                // app is not ended over it, and the next opening shows the state.
+                app.log.warn("boot", "foreground service not allowed now: ${e.message}")
             } finally {
                 pending.finish()
             }
@@ -54,17 +59,17 @@ enum class BootCommand {
     /** Wait for Shizuku, then start the selected profile (start after restart). */
     BOOT,
 
-    /** Restore the profile that was armed before the app was updated. */
+    /** Restore the profile that was armed, or the stop that waited, before the app was updated. */
     RESTORE,
 }
 
 /**
  * The command for the broadcast [action] with the saved [settings] (null when they could not be
- * read in time): only start after restart starts after a restart, and only an armed profile is
- * restored after an update.
+ * read in time): only start after restart starts after a restart, and only an armed profile or
+ * a waiting stop is restored after an update.
  */
 fun bootCommand(action: String?, settings: Settings?): BootCommand? = when {
     action == Intent.ACTION_BOOT_COMPLETED && settings?.startAtBoot == true -> BootCommand.BOOT
-    action == Intent.ACTION_MY_PACKAGE_REPLACED && settings?.armedProfileId != null -> BootCommand.RESTORE
+    action == Intent.ACTION_MY_PACKAGE_REPLACED && (settings?.armedProfileId != null || settings?.stopPending == true) -> BootCommand.RESTORE
     else -> null
 }

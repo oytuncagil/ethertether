@@ -29,11 +29,18 @@ class TetherService : LifecycleService() {
     private var commands = 0
     private var seenActive = false
     private var graceJob: Job? = null
+
+    /** False during the grace time after the start, which ends only when its timer has run out. */
+    private var graceOver = false
     private var destroyed = false
+
+    /** Set once this service decided to stop; from then on it is not counted as running. */
+    @Volatile
+    private var stopping = false
 
     override fun onCreate() {
         super.onCreate()
-        running = true
+        instance = this
         Notifications.createChannels(this)
         val state = app.controller.state.value
         ServiceCompat.startForeground(
@@ -42,10 +49,13 @@ class TetherService : LifecycleService() {
             Notifications.ongoing(this, state, app.profileName(state.profileId)),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
         )
+        // The first render runs at once (the main dispatcher is immediate), inside the grace time.
         lifecycleScope.launch { app.controller.state.collect(::render) }
-        // Started by the controller just before it marks itself busy: give it a moment.
+        // Started by the controller just before it marks itself busy, or before a command or the
+        // restore of a new app process: give it a moment.
         graceJob = lifecycleScope.launch {
             delay(GRACE_MS)
+            graceOver = true
             stopIfIdle(app.controller.state.value)
         }
     }
@@ -63,7 +73,8 @@ class TetherService : LifecycleService() {
     }
 
     override fun onDestroy() {
-        running = false
+        // A new service may already run when Android destroys this one.
+        if (instance === this) instance = null
         destroyed = true
         super.onDestroy()
     }
@@ -103,7 +114,12 @@ class TetherService : LifecycleService() {
 
     /** Stops the service when nothing needs it and no command runs. True when it stopped. */
     private fun stopIfIdle(state: TetherState): Boolean {
-        if (!mayStop(state, commands, seenActive, graceJob?.isActive == true)) return false
+        // Once stopping, its notification is gone: render must not post it again.
+        if (stopping) return true
+        if (!mayStop(state, commands, seenActive, inGrace = !graceOver)) return false
+        // Not running from now on, so a start asked before Android destroys this service
+        // creates a new one instead of being taken as already done.
+        stopping = true
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
         return true
@@ -111,10 +127,11 @@ class TetherService : LifecycleService() {
 
     /** Intents for the service. */
     companion object {
-        /** True while the service runs in this process. */
         @Volatile
-        var running = false
-            private set
+        private var instance: TetherService? = null
+
+        /** True while the service runs in this process and has not decided to stop. */
+        val running: Boolean get() = instance?.stopping == false
 
         /**
          * True when the service may stop: nothing in [state] needs it ([TetherState.keepsService]),
@@ -142,8 +159,8 @@ class TetherService : LifecycleService() {
         /** Starts the service and then the selected profile. */
         fun startProfile(context: Context) = start(context, ACTION_START)
 
-        /** Starts the service and toggles tethering (tile and widget). */
-        fun toggle(context: Context) = start(context, ACTION_TOGGLE)
+        /** Starts the service and stops tethering (the tile when it shows on). */
+        fun stop(context: Context) = start(context, ACTION_STOP)
 
         /** Starts the service after boot; it waits for Shizuku. */
         fun boot(context: Context) = start(context, ACTION_BOOT)
@@ -151,8 +168,13 @@ class TetherService : LifecycleService() {
         /** Starts the service while the profile armed before the app ended is restored. */
         fun restore(context: Context) = start(context, ACTION_RESTORE)
 
-        /** The intent of the toggle action, for the widget. */
-        fun toggleIntent(context: Context): Intent = Intent(context, TetherService::class.java).setAction(ACTION_TOGGLE)
+        /**
+         * The intent of the widget's button: Stop when it shows Stop ([stops]), otherwise Start.
+         * A tap may start a new app process whose state is not restored yet, so the button sends
+         * what the user saw rather than a toggle.
+         */
+        fun widgetIntent(context: Context, stops: Boolean): Intent =
+            Intent(context, TetherService::class.java).setAction(if (stops) ACTION_STOP else ACTION_START)
 
         /** The Stop action of the notification. */
         fun pendingStop(context: Context): PendingIntent = PendingIntent.getService(

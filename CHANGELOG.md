@@ -23,6 +23,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Fixed
 
+- When Android ended EtherTether while tethering was armed (some phones do, HyperOS in its default battery settings among them) and Shizuku started it again, tethering that had stopped meanwhile was turned on again. EtherTether now saves whether tethering served, a stop that waits for Shizuku and the phone's start, so the new app carries on as the old one would have: tethering that stopped is reported and not started again, a waiting stop is still sent, and nothing is restored after a phone restart. Until Shizuku is ready the notification says "Waiting for Shizuku"; opening the app also brings back a notification Android removed. The log names how the app last ended.
+- The notification could stay at "Starting" or "Waiting for Shizuku" without its service after a start from the tile or the widget, or after an update, because the service stopped itself as it started; it now waits for the command that started it, and stops once nothing needs it.
+- The tile and the widget do the Start or Stop they show, also when Android had ended the app meanwhile; before, a tap on a widget still showing "On" could start tethering that had already stopped.
+- Granting Shizuku access while Shizuku stops, or a foreground service refused after a restart or an update, no longer ends the app.
 - A link that no browser could open showed the wrong address in its error message; every failed launch now has its own message.
 - Exporting the log no longer writes the file on the main thread, and a failed write says so instead of ending the app.
 

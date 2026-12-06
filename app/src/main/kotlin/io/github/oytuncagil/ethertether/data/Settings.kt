@@ -9,6 +9,8 @@ import androidx.datastore.preferences.SharedPreferencesMigration
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
@@ -28,8 +30,15 @@ enum class ThemeChoice { SYSTEM, LIGHT, DARK }
  * @property startAtBoot arm the selected profile after the phone starts (needs Shizuku running)
  * @property alertOnExternalStop notify when tethering stops without EtherTether stopping it
  * @property language a language tag ("en", "tr", "de"), or empty for the phone's language
- * @property armedProfileId the profile EtherTether kept armed or serving, so the state survives
- *   Android ending the app process; null when nothing was armed
+ * @property armedProfileId the profile EtherTether kept armed or serving, or that waited for
+ *   Shizuku, so the state survives Android ending the app process; null when nothing was armed
+ * @property armedServed whether [armedProfileId] served (or Android reported it serving) when it
+ *   was saved; if it no longer serves in a new process, it stopped meanwhile
+ * @property armedInterface the Ethernet interface the engine reported last, to find it in
+ *   Android's tethering broadcast in a new process
+ * @property stopPending a Stop that could not reach Android while Shizuku was away
+ * @property savedBoot the phone's boot when the state above was saved; a state from an earlier
+ *   boot is not restored. Null for a state saved before EtherTether recorded the boot
  */
 data class Settings(
     val loaded: Boolean = false,
@@ -42,6 +51,10 @@ data class Settings(
     val developerMode: Boolean = false,
     val onboardingDone: Boolean = false,
     val armedProfileId: String? = null,
+    val armedServed: Boolean = false,
+    val armedInterface: String? = null,
+    val stopPending: Boolean = false,
+    val savedBoot: BootMark? = null,
 )
 
 /** Reads and changes [Settings]. Faked in tests. */
@@ -79,6 +92,16 @@ class DataStoreSettings(context: Context, scope: CoroutineScope) : SettingsStore
             preferences[DEVELOPER] = next.developerMode
             preferences[ONBOARDING] = next.onboardingDone
             next.armedProfileId?.let { preferences[ARMED] = it } ?: preferences.remove(ARMED)
+            preferences[ARMED_SERVED] = next.armedServed
+            next.armedInterface?.let { preferences[ARMED_INTERFACE] = it } ?: preferences.remove(ARMED_INTERFACE)
+            preferences[STOP_PENDING] = next.stopPending
+            next.savedBoot?.let {
+                preferences[BOOT_COUNT] = it.count
+                preferences[BOOT_STARTED] = it.startedAtMs
+            } ?: run {
+                preferences.remove(BOOT_COUNT)
+                preferences.remove(BOOT_STARTED)
+            }
         }
     }
 
@@ -93,6 +116,10 @@ class DataStoreSettings(context: Context, scope: CoroutineScope) : SettingsStore
         developerMode = preferences[DEVELOPER] ?: false,
         onboardingDone = preferences[ONBOARDING] ?: false,
         armedProfileId = preferences[ARMED],
+        armedServed = preferences[ARMED_SERVED] ?: false,
+        armedInterface = preferences[ARMED_INTERFACE],
+        stopPending = preferences[STOP_PENDING] ?: false,
+        savedBoot = preferences[BOOT_STARTED]?.let { BootMark(preferences[BOOT_COUNT] ?: -1, it) },
     )
 
     private companion object {
@@ -107,5 +134,10 @@ class DataStoreSettings(context: Context, scope: CoroutineScope) : SettingsStore
         val DEVELOPER = booleanPreferencesKey("developer_mode")
         val ONBOARDING = booleanPreferencesKey("onboarding_done")
         val ARMED = stringPreferencesKey("armed_profile")
+        val ARMED_SERVED = booleanPreferencesKey("armed_served")
+        val ARMED_INTERFACE = stringPreferencesKey("armed_interface")
+        val STOP_PENDING = booleanPreferencesKey("stop_pending")
+        val BOOT_COUNT = intPreferencesKey("saved_boot_count")
+        val BOOT_STARTED = longPreferencesKey("saved_boot_started")
     }
 }

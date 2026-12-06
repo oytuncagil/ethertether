@@ -52,7 +52,10 @@ class TetherTileService : TileService() {
             openApp()
             return
         }
-        if (isLocked) unlockAndRun(::toggle) else toggle()
+        // What the tile shows, which SystemUI keeps: a tap may start a new app process whose
+        // state is not restored yet, so the tap does what the user saw.
+        val stops = qsTile?.state == Tile.STATE_ACTIVE
+        if (isLocked) unlockAndRun { send(stops) } else send(stops)
     }
 
     /**
@@ -60,9 +63,9 @@ class TetherTileService : TileService() {
      * list of exemptions does not name tiles (docs/RESEARCH.md, "Auto-start"). If Android refuses,
      * the app opens instead, where Start works.
      */
-    private fun toggle() {
+    private fun send(stops: Boolean) {
         try {
-            TetherService.toggle(this)
+            if (stops) TetherService.stop(this) else TetherService.startProfile(this)
         } catch (e: IllegalStateException) {
             // ForegroundServiceStartNotAllowedException is an IllegalStateException.
             app.log.warn("tile", "foreground service not allowed from the tile: ${e.message}")

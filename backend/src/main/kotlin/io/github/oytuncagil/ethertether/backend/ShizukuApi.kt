@@ -27,7 +27,10 @@ interface ShizukuApi {
     /** True when the user denied access and chose not to be asked again. */
     fun isPermissionDeniedForGood(): Boolean
 
-    /** Shows Shizuku's permission dialog; [onResult] receives true when access was granted. */
+    /**
+     * Shows Shizuku's permission dialog; [onResult] receives true when access was granted, or
+     * false at once when Shizuku stopped before the dialog could be asked for.
+     */
     fun requestPermission(onResult: (Boolean) -> Unit)
 
     /** The uid the server runs as: 2000 for shell, 0 for root. */
@@ -60,7 +63,13 @@ object RikkaShizukuApi : ShizukuApi {
             }
         }
         Shizuku.addRequestPermissionResultListener(listener)
-        Shizuku.requestPermission(REQUEST_CODE)
+        try {
+            Shizuku.requestPermission(REQUEST_CODE)
+        } catch (_: RuntimeException) {
+            // Shizuku stopped between the check and the request: its binder call fails.
+            Shizuku.removeRequestPermissionResultListener(listener)
+            onResult(false)
+        }
     }
 
     override fun uid(): Int = Shizuku.getUid()

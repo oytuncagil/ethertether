@@ -64,7 +64,7 @@ Bildschirme: Start, Profile, Protokoll, Einstellungen, Info, Einführung, Benach
     <string name="alert_rearm_failed_text">EtherTether konnte %1$s nach dem Entfernen des Adapters nicht erneut starten. Öffnen Sie die App für Details.</string>
     <string name="alert_shizuku_not_started">Nach Neustart starten hat das Profil nicht bereitgehalten</string>
     <string name="alert_shizuku_not_started_text">Shizuku war in den fünf Minuten nach dem Neustart nicht bereit, daher wurde %1$s nicht bereitgehalten. Öffnen Sie EtherTether, um zu sehen, was Shizuku braucht.</string>
-    <string name="alert_stopped_without_shizuku_text">Das Tethering für %1$s wurde beendet, während Shizuku nicht lief: Der Adapter wurde entfernt oder das Tethering an anderer Stelle ausgeschaltet.</string>
+    <string name="alert_stopped_without_shizuku_text">Das Tethering für %1$s wurde beendet, während Shizuku oder EtherTether nicht lief: Der Adapter wurde entfernt oder das Tethering an anderer Stelle ausgeschaltet.</string>
     <string name="alert_data_saver">Datensparmodus hat das Tethering beendet</string>
     <string name="alert_data_saver_text">Android beendet das Tethering für %1$s, wenn der Datensparmodus eingeschaltet wird.</string>
     <string name="event_adapter_removed_next">Schließen Sie den Adapter wieder an und tippen Sie auf Starten. Aktivieren Sie Bereit halten in den Einstellungen, damit das automatisch geschieht.</string>

@@ -57,7 +57,10 @@ data class SystemTethering(
             sdkInt = sdkInt,
         )
 
-        /** Calls [onChange] with the current lists at once (the broadcast is sticky) and with every change. */
+        /**
+         * Calls [onChange] with the current lists before it returns (the broadcast is sticky), so
+         * a new app process knows at once what serves, and again with every change.
+         */
         fun register(context: Context, onChange: (SystemTethering) -> Unit) {
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context, intent: Intent) {
@@ -67,7 +70,9 @@ data class SystemTethering(
             // Exported, because the tethering service may run as the network stack's own uid,
             // which a not-exported receiver refuses. Android declares the action a protected
             // broadcast, so no app can send it.
-            ContextCompat.registerReceiver(context, receiver, IntentFilter(ACTION), ContextCompat.RECEIVER_EXPORTED)
+            val current = ContextCompat.registerReceiver(context, receiver, IntentFilter(ACTION), ContextCompat.RECEIVER_EXPORTED)
+            // The receiver gets the same sticky broadcast a moment later; the second call changes nothing.
+            current?.takeIf { it.action == ACTION }?.let { onChange(from(it)) }
         }
     }
 }

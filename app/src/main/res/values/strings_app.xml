@@ -64,7 +64,7 @@ Screens: home, profiles, log, settings, about, onboarding, notification, tile, w
     <string name="alert_rearm_failed_text">EtherTether could not start %1$s again after the adapter was removed. Open the app for details.</string>
     <string name="alert_shizuku_not_started">Start after restart did not arm the profile</string>
     <string name="alert_shizuku_not_started_text">Shizuku was not ready within five minutes after the restart, so %1$s was not armed. Open EtherTether to see what Shizuku needs.</string>
-    <string name="alert_stopped_without_shizuku_text">Tethering for %1$s stopped while Shizuku was not running: the adapter was removed, or tethering was turned off elsewhere.</string>
+    <string name="alert_stopped_without_shizuku_text">Tethering for %1$s stopped while Shizuku or EtherTether was not running: the adapter was removed, or tethering was turned off elsewhere.</string>
     <string name="alert_data_saver">Data Saver ended tethering</string>
     <string name="alert_data_saver_text">Android ends tethering for %1$s when Data Saver is turned on.</string>
     <string name="event_adapter_removed_next">Plug the adapter in again and tap Start. Turn on Keep armed in Settings to do this by itself.</string>

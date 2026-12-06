@@ -15,9 +15,11 @@ import io.github.oytuncagil.ethertether.backend.SHIZUKU_PACKAGE
 import io.github.oytuncagil.ethertether.backend.ShizukuDetector
 import io.github.oytuncagil.ethertether.backend.ShizukuReadiness
 import io.github.oytuncagil.ethertether.backend.ShizukuUserServiceBinder
+import io.github.oytuncagil.ethertether.data.BootMark
 import io.github.oytuncagil.ethertether.data.DataStoreProfiles
 import io.github.oytuncagil.ethertether.data.DataStoreSettings
 import io.github.oytuncagil.ethertether.data.EventLog
+import io.github.oytuncagil.ethertether.data.ProcessHistory
 import io.github.oytuncagil.ethertether.data.ProfileStore
 import io.github.oytuncagil.ethertether.data.SettingsStore
 import io.github.oytuncagil.ethertether.data.phoneNetworks
@@ -110,6 +112,7 @@ class EtherTetherApplication : Application() {
             foreground = ::ensureServiceRunning,
             alerts = { event, profileId -> Notifications.alert(this, event, profileName(profileId)) },
             scope = appScope,
+            boot = { BootMark.current(this) },
             phoneNetworks = { phoneNetworks(this) },
             limits = { readTetherLimits(this) },
         )
@@ -117,8 +120,10 @@ class EtherTetherApplication : Application() {
         watchShizuku()
         updateSurfaces()
         AdapterChanges(appScope, log) { controller.refreshAdapter() }.register(this)
+        // Before the saved state is restored, which needs the settings read from disk first.
         SystemTethering.register(this, controller::onSystemTethering)
         log.info("app", "started ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+        appScope.launch(Dispatchers.IO) { ProcessHistory.log(this@EtherTetherApplication, log) }
     }
 
     /** True when the Shizuku app is installed (visible through the queries entry). */
@@ -132,7 +137,8 @@ class EtherTetherApplication : Application() {
     /** The display name of the profile with [id], or null. */
     fun profileName(id: String?): String? = id?.let(profiles.profiles.value::find)?.displayName(this)
 
-    private fun ensureServiceRunning() {
+    /** Starts the foreground service unless it runs; logs instead when Android does not allow it now. */
+    fun ensureServiceRunning() {
         if (TetherService.running) return
         try {
             TetherService.start(this)
