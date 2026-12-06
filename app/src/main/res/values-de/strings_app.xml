@@ -209,7 +209,7 @@ Bildschirme: Start, Profile, Protokoll, Einstellungen, Info, Einführung, Benach
 
     <!-- Benachrichtigung, Kachel, Widget -->
     <string name="channel_ongoing">Tethering-Status</string>
-    <string name="channel_ongoing_description">Wird angezeigt, während das Ethernet-Tethering läuft, auf den Adapter oder auf Shizuku wartet, mit der Schaltfläche Beenden.</string>
+    <string name="channel_ongoing_description">Wird angezeigt, während das Ethernet-Tethering läuft, auf den Adapter oder auf Shizuku wartet.</string>
     <string name="channel_alerts">Warnungen</string>
     <string name="channel_alerts_description">Wenn der Adapter entfernt wird, das Tethering außerhalb von EtherTether endet oder das Profil nach einem Neustart nicht bereitgehalten werden kann.</string>
     <string name="notification_on">Ethernet-Tethering ist an</string>
@@ -217,6 +217,7 @@ Bildschirme: Start, Profile, Protokoll, Einstellungen, Info, Einführung, Benach
     <string name="notification_rearming">Wird erneut bereitgehalten</string>
     <string name="notification_waiting_shizuku">Warten auf Shizuku</string>
     <string name="notification_text_waiting_shizuku">Starten Sie Shizuku, falls es nicht von selbst startet. Tippen, um EtherTether zu öffnen.</string>
+    <string name="notification_text_stop_pending">Der Befehl zum Beenden wird gesendet, sobald Shizuku wieder läuft. Tippen, um EtherTether zu öffnen.</string>
     <string name="notification_starting">Ethernet-Tethering wird gestartet</string>
     <string name="notification_stopping">Ethernet-Tethering wird beendet</string>
     <string name="notification_text_local">%1$s, %2$s, nur lokal</string>

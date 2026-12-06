@@ -18,10 +18,11 @@ import kotlinx.coroutines.launch
 
 /**
  * The foreground service (type connectedDevice) that runs while tethering is on, armed or busy,
- * or while an armed profile waits for Shizuku to return. It keeps the app process, and with it
- * the Shizuku engine connection, alive; shows the ongoing notification with Stop; and carries
- * starts from the tile, the widget and the boot receiver. It stops itself as soon as tethering
- * is inactive ([TetherState.active]).
+ * while an armed profile waits for Shizuku to return, or while a stop waits for Shizuku so it
+ * can be sent. It keeps the app process, and with it the Shizuku engine connection, alive; shows
+ * the ongoing notification (with Stop, except while a stop waits for Shizuku); and carries starts
+ * from the tile, the widget and the boot receiver. It stops itself as soon as nothing needs it
+ * ([TetherState.keepsService]).
  */
 class TetherService : LifecycleService() {
     private val app get() = application as EtherTetherApplication
@@ -91,7 +92,7 @@ class TetherService : LifecycleService() {
     }
 
     private fun render(state: TetherState) {
-        if (state.active) {
+        if (state.keepsService) {
             seenActive = true
             graceJob?.cancel()
         }
@@ -100,9 +101,9 @@ class TetherService : LifecycleService() {
         manager.notify(Notifications.ID_ONGOING, Notifications.ongoing(this, state, app.profileName(state.profileId)))
     }
 
-    /** Stops the service when nothing is active and no command runs. True when it stopped. */
+    /** Stops the service when nothing needs it and no command runs. True when it stopped. */
     private fun stopIfIdle(state: TetherState): Boolean {
-        if (state.active || commands > 0 || (!seenActive && graceJob?.isActive == true)) return false
+        if (!mayStop(state, commands, seenActive, graceJob?.isActive == true)) return false
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
         return true
@@ -114,6 +115,14 @@ class TetherService : LifecycleService() {
         @Volatile
         var running = false
             private set
+
+        /**
+         * True when the service may stop: nothing in [state] needs it ([TetherState.keepsService]),
+         * no command runs, and, until the state needed it once, the grace time after its start is
+         * over.
+         */
+        internal fun mayStop(state: TetherState, commands: Int, seenActive: Boolean, inGrace: Boolean): Boolean =
+            !state.keepsService && commands <= 0 && (seenActive || !inGrace)
 
         private const val TAG = "service"
         private const val GRACE_MS = 10_000L

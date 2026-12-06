@@ -85,11 +85,17 @@ data class TetherState(
     val serving: Boolean get() = status?.serving != null
 
     /**
-     * True while the foreground service must run: serving, armed, re-arming, busy, or with an
-     * armed profile that waits for Shizuku to return or is being resumed (so the app is still
-     * there to hear Shizuku and to arm it again).
+     * True while tethering is on, armed, re-arming or busy, or while an armed profile waits for
+     * Shizuku to return or is being resumed. The tile, the widget and Start or Stop follow it.
      */
     val active: Boolean get() = serving || armed || rearming || operation != null || resumeProfileId != null
+
+    /**
+     * True while the foreground service must run: when [active] (so the app is still there to
+     * hear Shizuku and to arm the profile again), and while a stop that could not reach Android
+     * waits for Shizuku, so the app is still there to send it.
+     */
+    val keepsService: Boolean get() = active || stopPending
 
     /** True while Shizuku is away and the profile that was armed waits for it. */
     val waitingToResume: Boolean get() = statusUnknown && resumeProfileId != null

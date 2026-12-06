@@ -168,7 +168,7 @@ Turn on Settings, Developer, **Developer switch** and open **the debug screen**.
 4. Start Shizuku and come back: the real state, and nothing is armed again. If step 3's stop was not seen before, the alert appears now and the log has "Shizuku back: ... stopped while Shizuku was away, not arming it again". **Stop** works if it is on.
 5. Again with **Keep armed** on: start, stop Shizuku, start it again without touching tethering. Expected: the usual notification again, the log has "Shizuku back: ... still serving, watching it again", and pulling and plugging the adapter arms again by itself.
 6. Start without the adapter ("Waiting for the adapter"), stop Shizuku, start it again. Expected: the log has "Shizuku back: ... was armed, arming again", and plugging the adapter in serves.
-7. Start with the adapter, stop Shizuku, then tap **Stop** in the "Waiting for Shizuku" notification (unlock when asked). Expected: the notification ends, the alert "Ethernet tethering was not stopped" appears, the cable device still has its link, and home names Android's tethering settings. Start Shizuku: the log has "Shizuku back: sending the stop asked while it was away", and tethering ends.
+7. Start with the adapter, stop Shizuku, then tap **Stop** in the "Waiting for Shizuku" notification (unlock when asked). Expected: the notification stays as "Waiting for Shizuku" with "The stop is sent when Shizuku runs again" and no Stop button, the alert "Ethernet tethering was not stopped" appears, the cable device still has its link, and home names Android's tethering settings. Start Shizuku: the log has "Shizuku back: sending the stop asked while it was away", tethering ends, and the notification ends.
 
 ### H10 Home-screen widget
 
