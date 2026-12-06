@@ -42,7 +42,10 @@ Screens: home, profiles, log, settings, about, onboarding, notification, tile, w
     <string name="home_waiting">Waiting for the adapter.</string>
     <string name="home_waiting_next">Plug in the adapter. Android starts serving it as soon as it appears.</string>
     <string name="home_unknown">Shizuku stopped, so EtherTether cannot see or stop Ethernet tethering. It may still be on.</string>
+    <string name="home_unknown_serving">Shizuku stopped. Android reports that Ethernet tethering still serves, but EtherTether cannot stop or change it until Shizuku runs again.</string>
     <string name="home_unknown_next">Start Shizuku again, then tap Stop if tethering is on. Or turn Ethernet tethering off in Android\'s settings.</string>
+    <string name="home_restricted">A device policy does not allow tethering on this phone, so Android refuses every start.</string>
+    <string name="home_restricted_next">It is set by whoever manages the phone, for example a work profile, an organization or parental controls. EtherTether cannot change it.</string>
     <string name="home_adapter_back">The adapter is back.</string>
     <string name="home_adapter_back_next">Removing it ended tethering. Tap Start to serve it again.</string>
     <string name="home_started_with_notes">Tethering started.</string>
@@ -59,9 +62,20 @@ Screens: home, profiles, log, settings, about, onboarding, notification, tile, w
     <string name="alert_stopped_outside_text">Tethering for %1$s was stopped outside EtherTether, for example in Settings.</string>
     <string name="alert_rearm_failed">Could not start again</string>
     <string name="alert_rearm_failed_text">EtherTether could not start %1$s again after the adapter was removed. Open the app for details.</string>
+    <string name="alert_shizuku_not_started">Start after restart did not arm the profile</string>
+    <string name="alert_shizuku_not_started_text">Shizuku was not ready within five minutes after the restart, so %1$s was not armed. Open EtherTether to see what Shizuku needs.</string>
+    <string name="alert_stopped_without_shizuku_text">Tethering for %1$s stopped while Shizuku was not running: the adapter was removed, or tethering was turned off elsewhere.</string>
+    <string name="alert_data_saver">Data Saver ended tethering</string>
+    <string name="alert_data_saver_text">Android ends tethering for %1$s when Data Saver is turned on.</string>
     <string name="event_adapter_removed_next">Plug the adapter in again and tap Start. Turn on Keep armed in Settings to do this by itself.</string>
     <string name="event_stopped_outside_next">Tap Start to turn it on again.</string>
     <string name="event_rearm_failed_next">Check that Shizuku runs, then tap Start. The log has the details.</string>
+    <string name="event_shizuku_not_started_next">Tap Start to arm it now.</string>
+    <string name="event_stopped_without_shizuku_next">Tap Start to turn it on again; that needs Shizuku running.</string>
+    <string name="event_data_saver_next">Tap Start to turn it on again, or turn Data Saver off first.</string>
+    <string name="alert_stop_pending">Ethernet tethering was not stopped</string>
+    <string name="alert_stop_pending_text">Shizuku is not running, so the stop could not reach Android. EtherTether sends it when Shizuku runs again. To end tethering now, turn it off in Android\'s tethering settings.</string>
+    <string name="event_stop_pending_next">Start Shizuku, or turn Ethernet tethering off in Android\'s settings.</string>
 
     <!-- Profiles -->
     <string name="profiles_title">Profiles</string>
@@ -115,6 +129,7 @@ Screens: home, profiles, log, settings, about, onboarding, notification, tile, w
     <string name="log_filter_problems">Warnings and errors</string>
     <string name="log_search">Search</string>
     <string name="log_export">Export</string>
+    <string name="log_export_failed">The log file could not be written.</string>
     <string name="log_copy">Copy</string>
     <string name="log_clear">Clear</string>
     <string name="log_clear_title">Clear the log?</string>
@@ -142,6 +157,8 @@ Screens: home, profiles, log, settings, about, onboarding, notification, tile, w
     <string name="settings_vendor_hint">On Xiaomi, Redmi and POCO phones, allow Autostart and set Battery saver to No restrictions for EtherTether and for Shizuku, or the system may stop them.</string>
     <string name="settings_unused_hint">Android can remove EtherTether\'s permissions when the app is not opened for a few months, and then the automatic start stops working. Turn this off for EtherTether.</string>
     <string name="settings_unused_open">Open the setting</string>
+    <string name="settings_battery_hint">Battery optimization is on for EtherTether. On some phones it ends the app while it waits for the adapter or for Shizuku. If Keep armed or Start after restart stops working, turn it off for EtherTether.</string>
+    <string name="settings_battery_open">Open battery optimization</string>
     <string name="settings_open_app_settings">Open app settings</string>
     <string name="settings_notifications">Notifications</string>
     <string name="settings_alerts">Alert when tethering stops</string>
@@ -192,12 +209,14 @@ Screens: home, profiles, log, settings, about, onboarding, notification, tile, w
 
     <!-- Notification, tile, widget -->
     <string name="channel_ongoing">Tethering status</string>
-    <string name="channel_ongoing_description">Shown while Ethernet tethering runs or waits for the adapter, with a Stop button.</string>
+    <string name="channel_ongoing_description">Shown while Ethernet tethering runs, waits for the adapter or waits for Shizuku, with a Stop button.</string>
     <string name="channel_alerts">Alerts</string>
-    <string name="channel_alerts_description">When the adapter is removed or tethering stops outside EtherTether.</string>
+    <string name="channel_alerts_description">When the adapter is removed, tethering stops outside EtherTether, or start after restart cannot arm the profile.</string>
     <string name="notification_on">Ethernet tethering is on</string>
     <string name="notification_waiting">Waiting for the adapter</string>
     <string name="notification_rearming">Arming again</string>
+    <string name="notification_waiting_shizuku">Waiting for Shizuku</string>
+    <string name="notification_text_waiting_shizuku">Start Shizuku if it does not start by itself. Tap to open EtherTether.</string>
     <string name="notification_starting">Starting Ethernet tethering</string>
     <string name="notification_stopping">Stopping Ethernet tethering</string>
     <string name="notification_text_local">%1$s, %2$s, local only</string>

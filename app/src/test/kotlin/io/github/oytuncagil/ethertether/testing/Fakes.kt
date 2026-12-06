@@ -5,6 +5,7 @@ package io.github.oytuncagil.ethertether.testing
 
 import io.github.oytuncagil.ethertether.backend.EngineApi
 import io.github.oytuncagil.ethertether.backend.EngineUnavailable
+import io.github.oytuncagil.ethertether.backend.UnavailableReason
 import io.github.oytuncagil.ethertether.data.ProfileStore
 import io.github.oytuncagil.ethertether.data.Settings
 import io.github.oytuncagil.ethertether.data.SettingsStore
@@ -60,6 +61,9 @@ class FakeEngine : EngineApi {
     var startError: RuntimeException? = null
     var adapterPresent = true
     var statuses = ArrayDeque<EngineStatus>()
+
+    /** How many of the next status reads fail, like a read while the engine comes up. */
+    var statusFailures = 0
     var watching = false
     private val pushes = MutableSharedFlow<EngineStatus>(replay = 1, extraBufferCapacity = 16)
     var current: EngineStatus = idleStatus()
@@ -102,6 +106,10 @@ class FakeEngine : EngineApi {
 
     override suspend fun status(): EngineStatus {
         unavailable?.let { throw it }
+        if (statusFailures > 0) {
+            statusFailures--
+            throw EngineUnavailable(UnavailableReason.BIND_TIMEOUT)
+        }
         return statuses.removeFirstOrNull() ?: current
     }
 

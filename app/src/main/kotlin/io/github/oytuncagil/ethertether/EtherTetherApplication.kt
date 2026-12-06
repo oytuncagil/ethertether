@@ -20,12 +20,15 @@ import io.github.oytuncagil.ethertether.data.DataStoreSettings
 import io.github.oytuncagil.ethertether.data.EventLog
 import io.github.oytuncagil.ethertether.data.ProfileStore
 import io.github.oytuncagil.ethertether.data.SettingsStore
+import io.github.oytuncagil.ethertether.data.phoneNetworks
 import io.github.oytuncagil.ethertether.tether.AdapterChanges
 import io.github.oytuncagil.ethertether.tether.Notifications
+import io.github.oytuncagil.ethertether.tether.SystemTethering
 import io.github.oytuncagil.ethertether.tether.TetherController
 import io.github.oytuncagil.ethertether.tether.TetherService
 import io.github.oytuncagil.ethertether.tether.TetherTileService
 import io.github.oytuncagil.ethertether.tether.TetherWidget
+import io.github.oytuncagil.ethertether.tether.readTetherLimits
 import io.github.oytuncagil.ethertether.ui.common.displayName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -107,11 +110,14 @@ class EtherTetherApplication : Application() {
             foreground = ::ensureServiceRunning,
             alerts = { event, profileId -> Notifications.alert(this, event, profileName(profileId)) },
             scope = appScope,
+            phoneNetworks = { phoneNetworks(this) },
+            limits = { readTetherLimits(this) },
         )
         Notifications.createChannels(this)
         watchShizuku()
         updateSurfaces()
         AdapterChanges(appScope, log) { controller.refreshAdapter() }.register(this)
+        SystemTethering.register(this, controller::onSystemTethering)
         log.info("app", "started ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
     }
 
@@ -139,8 +145,8 @@ class EtherTetherApplication : Application() {
     private fun watchShizuku() {
         Shizuku.addBinderReceivedListenerSticky {
             shizukuChanges.update { it + 1 }
-            // Shizuku came (back): read the real state, which also ends an "unknown" state.
-            if (controller.refreshReadiness() == EngineReadiness.Ready) appScope.launch { controller.refreshStatus() }
+            // Shizuku came (back): read the real state and resume a profile armed before it stopped.
+            appScope.launch { controller.onShizukuBack() }
         }
         Shizuku.addBinderDeadListener {
             // A restarted Shizuku has none of the old user services; bind again on next use.

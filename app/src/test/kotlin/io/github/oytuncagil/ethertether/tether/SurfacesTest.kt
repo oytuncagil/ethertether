@@ -6,16 +6,21 @@ package io.github.oytuncagil.ethertether.tether
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
+import android.service.quicksettings.TileService
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.oytuncagil.ethertether.MainActivity
 import io.github.oytuncagil.ethertether.R
 import io.github.oytuncagil.ethertether.backend.EngineReadiness
+import io.github.oytuncagil.ethertether.data.Settings
 import io.github.oytuncagil.ethertether.engine.ServingScope
 import io.github.oytuncagil.ethertether.testing.noAdapterStatus
 import io.github.oytuncagil.ethertether.testing.servingStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,6 +51,51 @@ class SurfacesTest {
         assertEquals(R.string.notification_on, Notifications.ongoingTitle(ready.copy(status = servingStatus())))
         assertEquals(R.string.notification_rearming, Notifications.ongoingTitle(ready.copy(rearming = true)))
         assertEquals(R.string.notification_waiting, Notifications.ongoingTitle(ready.copy(armed = true)))
+        assertEquals(R.string.notification_waiting_shizuku, Notifications.ongoingTitle(TetherState(waitingForShizuku = true)))
+        val resume = TetherState(statusUnknown = true, resumeProfileId = "preset-car")
+        assertEquals(R.string.notification_waiting_shizuku, Notifications.ongoingTitle(resume))
+    }
+
+    @Test
+    fun whileAnArmedProfileWaitsForShizukuTheNotificationSaysSo() {
+        Notifications.createChannels(context)
+        val extras = Notifications.ongoing(context, TetherState(statusUnknown = true, resumeProfileId = "preset-car"), "Car").extras
+        assertEquals("Waiting for Shizuku", extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertTrue(extras.getCharSequence(Notification.EXTRA_TEXT).toString().startsWith("Start Shizuku"))
+    }
+
+    @Test
+    fun onlyTheMatchingBroadcastAndSettingStartTheService() {
+        val boot = Intent.ACTION_BOOT_COMPLETED
+        val update = Intent.ACTION_MY_PACKAGE_REPLACED
+        val atBoot = Settings(loaded = true, startAtBoot = true)
+        val armed = Settings(loaded = true, armedProfileId = "preset-car")
+        assertEquals(BootCommand.BOOT, bootCommand(boot, atBoot))
+        assertEquals(BootCommand.BOOT, bootCommand(boot, atBoot.copy(armedProfileId = "preset-car")))
+        assertNull("a restart alone restores nothing", bootCommand(boot, armed))
+        assertEquals(BootCommand.RESTORE, bootCommand(update, armed))
+        assertEquals(BootCommand.RESTORE, bootCommand(update, armed.copy(startAtBoot = true)))
+        assertNull("an update does not start a profile that was not armed", bootCommand(update, atBoot))
+        assertNull("settings not read in time", bootCommand(boot, null))
+        assertNull(bootCommand(update, null))
+        assertNull(bootCommand(Intent.ACTION_LOCKED_BOOT_COMPLETED, atBoot))
+    }
+
+    @Test
+    fun whileStartAfterRestartWaitsTheNotificationNamesShizuku() {
+        Notifications.createChannels(context)
+        val extras = Notifications.ongoing(context, TetherState(waitingForShizuku = true), "Car").extras
+        assertEquals("Waiting for Shizuku", extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertTrue(extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains("Tap to open EtherTether"))
+    }
+
+    @Test
+    fun anAppUpdateReachesTheBootReceiver() {
+        listOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED).forEach { action ->
+            // WorkManager, which Glance brings, listens for the restart too.
+            val receivers = context.packageManager.queryBroadcastReceivers(Intent(action).setPackage(context.packageName), 0).map { it.activityInfo.name }
+            assertTrue("$action reaches $receivers", BootReceiver::class.java.name in receivers)
+        }
     }
 
     @Test
@@ -74,12 +124,33 @@ class SurfacesTest {
         Notifications.createChannels(context)
         shadowOf(context.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(true)
         shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>()).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        val manager = shadowOf(context.getSystemService(NotificationManager::class.java))
         WatchdogEvent.entries.forEach { event ->
             Notifications.alert(context, event, "Car")
-            val shown = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications.last()
+            val shown = manager.allNotifications.last()
             assertEquals(Notifications.CHANNEL_ALERTS, shown.channelId)
-            assertTrue(shown.extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains("Car"))
+            val text = shown.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+            if (event == WatchdogEvent.STOP_PENDING) {
+                assertEquals(STOP_PENDING_TEXT, text)
+            } else {
+                assertTrue("$event names the profile: $text", text.contains("Car"))
+            }
         }
+        // A stop can concern tethering EtherTether did not start, so this alert names no profile.
+        Notifications.alert(context, WatchdogEvent.STOP_PENDING, null)
+        assertEquals(STOP_PENDING_TEXT, manager.allNotifications.last().extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+    }
+
+    private companion object {
+        const val STOP_PENDING_TEXT = "Shizuku is not running, so the stop could not reach Android. EtherTether sends it when Shizuku runs again. " +
+            "To end tethering now, turn it off in Android's tethering settings."
+    }
+
+    @Test
+    fun aLongPressOnTheTileOpensTheApp() {
+        val intent = Intent(TileService.ACTION_QS_TILE_PREFERENCES).setPackage(context.packageName)
+        val match = context.packageManager.queryIntentActivities(intent, 0).single().activityInfo
+        assertEquals(MainActivity::class.java.name, match.name)
     }
 
     @Test

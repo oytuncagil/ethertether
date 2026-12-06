@@ -45,13 +45,17 @@ data class HomeMessage(
 
 /**
  * The one most important message for [state], or null when everything is fine. Order: a state
- * that Shizuku's stop made unknown, Shizuku not ready, a watchdog event, the engine unreachable, a failed start or stop, waiting for the
+ * that Shizuku's stop made unknown, Shizuku not ready, a device policy against tethering, a watchdog event, the engine unreachable, a failed start or stop, waiting for the
  * adapter, then the notes of a successful start.
  */
 fun homeMessage(state: TetherState): HomeMessage? {
     val readiness = state.readiness
     if (state.statusUnknown) {
-        val message = Message(UiText(R.string.home_unknown), UiText(R.string.home_unknown_next), Tone.ACTION)
+        val message = when {
+            state.stopPending -> WatchdogEvent.STOP_PENDING.message()
+            state.systemServing != null -> Message(UiText(R.string.home_unknown_serving), UiText(R.string.home_unknown_next), Tone.ACTION)
+            else -> Message(UiText(R.string.home_unknown), UiText(R.string.home_unknown_next), Tone.ACTION)
+        }
         val action = when (readiness) {
             EngineReadiness.Ready, null -> null
             EngineReadiness.PermissionRequired -> HomeAction.GRANT
@@ -63,10 +67,18 @@ fun homeMessage(state: TetherState): HomeMessage? {
         val action = if (readiness == EngineReadiness.PermissionRequired) HomeAction.GRANT else HomeAction.SETUP
         return HomeMessage(readiness.message(), action)
     }
+    if (state.limits.restricted && !state.active) {
+        // Android refuses every start (error 3) while a device policy forbids tethering.
+        return HomeMessage(Message(UiText(R.string.home_restricted), UiText(R.string.home_restricted_next), Tone.ACTION), null)
+    }
     if (state.event == WatchdogEvent.ADAPTER_REMOVED && state.status?.adapterPresent == true && !state.active) {
         // Removing the adapter ended tethering; now that it is back, offer to start again.
         val message = Message(UiText(R.string.home_adapter_back), UiText(R.string.home_adapter_back_next), Tone.ACTION)
         return HomeMessage(message, HomeAction.START, secondary = HomeAction.DISMISS)
+    }
+    if (state.event == WatchdogEvent.SHIZUKU_NOT_STARTED && !state.active) {
+        // Shown once Shizuku is ready (before that, the readiness message): offer the start that was missed.
+        return HomeMessage(WatchdogEvent.SHIZUKU_NOT_STARTED.message(), HomeAction.START, secondary = HomeAction.DISMISS)
     }
     state.event?.let { return HomeMessage(it.message(), HomeAction.DISMISS) }
     state.lastError?.let { return HomeMessage(it.message(), null) }
@@ -87,6 +99,10 @@ fun WatchdogEvent.message(): Message = when (this) {
     WatchdogEvent.ADAPTER_REMOVED -> Message(UiText(R.string.alert_adapter_removed), UiText(R.string.event_adapter_removed_next), Tone.ACTION)
     WatchdogEvent.STOPPED_OUTSIDE -> Message(UiText(R.string.alert_stopped_outside), UiText(R.string.event_stopped_outside_next), Tone.ACTION)
     WatchdogEvent.REARM_FAILED -> Message(UiText(R.string.alert_rearm_failed), UiText(R.string.event_rearm_failed_next), Tone.ACTION)
+    WatchdogEvent.SHIZUKU_NOT_STARTED -> Message(UiText(R.string.alert_shizuku_not_started), UiText(R.string.event_shizuku_not_started_next), Tone.ACTION)
+    WatchdogEvent.STOPPED_WITHOUT_SHIZUKU -> Message(UiText(R.string.alert_stopped_outside), UiText(R.string.event_stopped_without_shizuku_next), Tone.ACTION)
+    WatchdogEvent.DATA_SAVER -> Message(UiText(R.string.alert_data_saver), UiText(R.string.event_data_saver_next), Tone.ACTION)
+    WatchdogEvent.STOP_PENDING -> Message(UiText(R.string.alert_stop_pending), UiText(R.string.event_stop_pending_next), Tone.ACTION)
 }
 
 /** The big state word of the status card. */
@@ -94,7 +110,7 @@ fun WatchdogEvent.message(): Message = when (this) {
 fun statusTitle(state: TetherState): Int = when {
     state.operation == Operation.STARTING -> R.string.home_state_starting
     state.operation == Operation.STOPPING -> R.string.home_state_stopping
-    state.statusUnknown -> R.string.home_state_unknown
+    state.statusUnknown -> if (state.systemServing != null) R.string.home_state_on else R.string.home_state_unknown
     state.serving -> R.string.home_state_on
     state.waitingForAdapter || state.rearming -> R.string.home_state_waiting
     else -> R.string.home_state_off
@@ -105,12 +121,13 @@ fun statusLines(state: TetherState, profileName: String?): List<UiText> {
     val lines = mutableListOf<UiText>()
     val status = state.status
     if (profileName != null && (state.active)) lines += UiText(R.string.home_line_profile, listOf(profileName))
-    status?.serving?.let { (iface, scope) ->
+    // Without Shizuku, Android's own broadcast still names the interface and scope.
+    (status?.serving ?: state.systemServing)?.let { (iface, scope) ->
         val scopeText = UiText(if (scope == ServingScope.LOCAL) R.string.scope_local else R.string.scope_shared)
         lines += UiText(R.string.home_line_interface, listOf(iface, scopeText))
-        val addresses = status.interfaces.firstOrNull { it.name == iface }?.ipv4.orEmpty()
+        val addresses = status?.interfaces?.firstOrNull { it.name == iface }?.ipv4.orEmpty()
         if (addresses.isNotEmpty()) lines += UiText(R.string.home_line_addresses, listOf(addresses.joinToString()))
-        if (status.clients.isNotEmpty()) lines += UiText(R.string.home_line_clients, listOf(status.clients.joinToString()))
+        if (status?.clients.orEmpty().isNotEmpty()) lines += UiText(R.string.home_line_clients, listOf(status?.clients.orEmpty().joinToString()))
     }
     lines += adapterLine(state)
     otherAdapters(state)?.let { lines += UiText(R.string.home_line_other_adapter, listOf(it)) }

@@ -1,0 +1,93 @@
+# SPDX-FileCopyrightText: 2026 Oytun Cagil Koltuk
+# SPDX-License-Identifier: Apache-2.0 OR GPL-3.0-or-later
+
+name: Compatibility report
+description: EtherTether on your phone and adapter, whether it works or not.
+labels: [compatibility]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Working setups are as useful as failing ones: both go into docs/COMPATIBILITY.md. Please remove private data (serial numbers, addresses, names) from logs and screenshots before you post them.
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Works
+        - Works partly
+        - Does not work
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: EtherTether version
+      description: Shown on the About screen (More options, About).
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone model and system
+      placeholder: e.g. Pixel 8 with stock Android, Galaxy S24 with One UI 8, POCO F7 with HyperOS 3
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Android version and system update
+      description: Settings, About phone. An exported log names these and the tethering module version in its first lines.
+      placeholder: e.g. Android 16, Play system update 2026-09-01
+    validations:
+      required: true
+  - type: input
+    id: adapter
+    attributes:
+      label: Ethernet adapter
+      description: Brand and model, chipset if known (for example RTL8153, AX88179), and whether it is in a USB-C hub.
+    validations:
+      required: true
+  - type: dropdown
+    id: profiles
+    attributes:
+      label: What you tried
+      multiple: true
+      options:
+        - Fixed address, local only
+        - Fixed address, sharing the phone's internet
+        - Normal sharing (DHCP)
+        - Keep armed (unplugging and plugging the adapter again)
+        - Start after restart
+    validations:
+      required: true
+  - type: dropdown
+    id: backend
+    attributes:
+      label: How Shizuku runs
+      options:
+        - Wireless debugging on the phone
+        - ADB from a computer
+        - Started with root
+        - Shizuku is not running or not installed
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device on the cable
+      description: What you connected to the phone.
+      placeholder: e.g. laptop, Raspberry Pi, router WAN port, camera
+  - type: textarea
+    id: details
+    attributes:
+      label: What worked and what did not
+      description: Error messages, what the device on the cable saw, anything that differed from the README.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Exported log
+      description: In the app, open the Log screen and tap Export. Attach the file or paste it here.
+      render: text

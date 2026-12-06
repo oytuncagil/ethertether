@@ -4,8 +4,8 @@
 package io.github.oytuncagil.ethertether.ui
 
 import android.content.Context
-import android.net.ConnectivityManager
 import android.net.Uri
+import android.os.PowerManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.SnackbarHostState
@@ -22,8 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import io.github.oytuncagil.ethertether.EtherTetherApplication
-import io.github.oytuncagil.ethertether.model.Ipv4Address
-import io.github.oytuncagil.ethertether.model.Ipv4Subnet
+import io.github.oytuncagil.ethertether.data.phoneNetworks
 import io.github.oytuncagil.ethertether.model.ProfileLimits
 import io.github.oytuncagil.ethertether.model.BackendStatus
 import io.github.oytuncagil.ethertether.tether.Notifications
@@ -41,7 +40,6 @@ import io.github.oytuncagil.ethertether.ui.settings.SettingsScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.net.Inet4Address
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -104,15 +102,17 @@ internal fun SettingsDestination(app: EtherTetherApplication, platform: Platform
     var backends by remember { mutableStateOf(emptyList<BackendStatus>()) }
     var notificationsAllowed by remember { mutableStateOf(Notifications.canNotify(context)) }
     var unusedAppRestricted by remember { mutableStateOf(false) }
+    var batteryRestricted by remember { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         notificationsAllowed = Notifications.canNotify(context)
         unusedAppRestricted = !context.packageManager.isAutoRevokeWhitelisted
+        batteryRestricted = !context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
         scope.launch { backends = withContext(Dispatchers.IO) { app.detectors.detectAll() } }
         onPauseOrDispose {}
     }
     SettingsScreen(
         settings,
-        SettingsExtras(tether.readiness, backends, notificationsAllowed, AppLocales.current(context), unusedAppRestricted),
+        SettingsExtras(tether.readiness, backends, notificationsAllowed, AppLocales.current(context), unusedAppRestricted, batteryRestricted),
         SettingsActions(
             onBack = { nav.popBackStack() },
             onChange = { transform ->
@@ -126,6 +126,7 @@ internal fun SettingsDestination(app: EtherTetherApplication, platform: Platform
             onAllowNotifications = platform::allowNotifications,
             onOpenAppSettings = platform::openAppSettings,
             onOpenUnusedAppSettings = platform::openUnusedAppSettings,
+            onOpenBatterySettings = platform::openBatterySettings,
             onOpenDebug = { nav.navigate(DebugRoute) },
             onShowIntro = { nav.navigate(OnboardingRoute) },
         ),
@@ -149,16 +150,6 @@ private fun readLimited(context: Context, uri: Uri): String? = runCatching {
 private fun write(context: Context, uri: Uri, text: String): Boolean = runCatching {
     context.contentResolver.openOutputStream(uri, "wt")?.bufferedWriter()?.use { it.write(text) } != null
 }.getOrDefault(false)
-
-/** The IPv4 subnets of the phone's current default network, for the overlap warning. */
-private fun phoneNetworks(context: Context): List<Ipv4Subnet> = runCatching {
-    val manager = context.getSystemService(ConnectivityManager::class.java)
-    val properties = manager.getLinkProperties(manager.activeNetwork) ?: return@runCatching emptyList()
-    properties.linkAddresses.mapNotNull { link ->
-        val address = link.address as? Inet4Address ?: return@mapNotNull null
-        Ipv4Address.parse(address.hostAddress.orEmpty())?.let { Ipv4Subnet.of(it, link.prefixLength) }
-    }
-}.getOrDefault(emptyList())
 
 /** A file name with the time, for exports. */
 fun exportFileName(prefix: String, extension: String): String =

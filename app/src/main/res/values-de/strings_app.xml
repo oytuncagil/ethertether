@@ -42,7 +42,10 @@ Bildschirme: Start, Profile, Protokoll, Einstellungen, Info, Einführung, Benach
     <string name="home_waiting">Warten auf den Adapter.</string>
     <string name="home_waiting_next">Schließen Sie den Adapter an. Android bedient ihn, sobald er erkannt wird.</string>
     <string name="home_unknown">Shizuku wurde beendet, daher kann EtherTether das Ethernet-Tethering weder sehen noch beenden. Es kann noch aktiv sein.</string>
+    <string name="home_unknown_serving">Shizuku wurde beendet. Laut Android läuft das Ethernet-Tethering noch, aber EtherTether kann es erst wieder beenden oder ändern, wenn Shizuku läuft.</string>
     <string name="home_unknown_next">Starten Sie Shizuku erneut und tippen Sie auf Beenden, falls das Tethering aktiv ist. Oder schalten Sie das Ethernet-Tethering in den Android-Einstellungen aus.</string>
+    <string name="home_restricted">Eine Geräterichtlinie erlaubt auf diesem Telefon kein Tethering, daher lehnt Android jeden Start ab.</string>
+    <string name="home_restricted_next">Sie wird von der Person oder Stelle festgelegt, die das Telefon verwaltet, zum Beispiel über ein Arbeitsprofil, eine Organisation oder eine Kindersicherung. EtherTether kann sie nicht ändern.</string>
     <string name="home_adapter_back">Der Adapter ist wieder da.</string>
     <string name="home_adapter_back_next">Das Entfernen hat das Tethering beendet. Tippen Sie auf Starten, um ihn wieder zu bedienen.</string>
     <string name="home_started_with_notes">Tethering gestartet.</string>
@@ -59,9 +62,20 @@ Bildschirme: Start, Profile, Protokoll, Einstellungen, Info, Einführung, Benach
     <string name="alert_stopped_outside_text">Das Tethering für %1$s wurde außerhalb von EtherTether beendet, zum Beispiel in den Einstellungen.</string>
     <string name="alert_rearm_failed">Erneuter Start fehlgeschlagen</string>
     <string name="alert_rearm_failed_text">EtherTether konnte %1$s nach dem Entfernen des Adapters nicht erneut starten. Öffnen Sie die App für Details.</string>
+    <string name="alert_shizuku_not_started">Nach Neustart starten hat das Profil nicht bereitgehalten</string>
+    <string name="alert_shizuku_not_started_text">Shizuku war in den fünf Minuten nach dem Neustart nicht bereit, daher wurde %1$s nicht bereitgehalten. Öffnen Sie EtherTether, um zu sehen, was Shizuku braucht.</string>
+    <string name="alert_stopped_without_shizuku_text">Das Tethering für %1$s wurde beendet, während Shizuku nicht lief: Der Adapter wurde entfernt oder das Tethering an anderer Stelle ausgeschaltet.</string>
+    <string name="alert_data_saver">Datensparmodus hat das Tethering beendet</string>
+    <string name="alert_data_saver_text">Android beendet das Tethering für %1$s, wenn der Datensparmodus eingeschaltet wird.</string>
     <string name="event_adapter_removed_next">Schließen Sie den Adapter wieder an und tippen Sie auf Starten. Aktivieren Sie Bereit halten in den Einstellungen, damit das automatisch geschieht.</string>
     <string name="event_stopped_outside_next">Tippen Sie auf Starten, um es wieder einzuschalten.</string>
     <string name="event_rearm_failed_next">Prüfen Sie, ob Shizuku läuft, und tippen Sie dann auf Starten. Details stehen im Protokoll.</string>
+    <string name="event_shizuku_not_started_next">Tippen Sie auf Starten, um es jetzt bereitzuhalten.</string>
+    <string name="event_stopped_without_shizuku_next">Tippen Sie auf Starten, um es wieder einzuschalten; dafür muss Shizuku laufen.</string>
+    <string name="event_data_saver_next">Tippen Sie auf Starten, um es wieder einzuschalten, oder schalten Sie vorher den Datensparmodus aus.</string>
+    <string name="alert_stop_pending">Ethernet-Tethering wurde nicht beendet</string>
+    <string name="alert_stop_pending_text">Shizuku läuft nicht, daher hat der Befehl zum Beenden Android nicht erreicht. EtherTether sendet ihn, sobald Shizuku wieder läuft. Um das Tethering sofort zu beenden, schalten Sie es in den Tethering-Einstellungen von Android aus.</string>
+    <string name="event_stop_pending_next">Starten Sie Shizuku oder schalten Sie das Ethernet-Tethering in den Android-Einstellungen aus.</string>
 
     <!-- Profile -->
     <string name="profiles_title">Profile</string>
@@ -115,6 +129,7 @@ Bildschirme: Start, Profile, Protokoll, Einstellungen, Info, Einführung, Benach
     <string name="log_filter_problems">Warnungen und Fehler</string>
     <string name="log_search">Suchen</string>
     <string name="log_export">Exportieren</string>
+    <string name="log_export_failed">Die Protokolldatei konnte nicht geschrieben werden.</string>
     <string name="log_copy">Kopieren</string>
     <string name="log_clear">Leeren</string>
     <string name="log_clear_title">Protokoll leeren?</string>
@@ -142,6 +157,8 @@ Bildschirme: Start, Profile, Protokoll, Einstellungen, Info, Einführung, Benach
     <string name="settings_vendor_hint">Erlauben Sie auf Xiaomi-, Redmi- und POCO-Telefonen Autostart und stellen Sie den Energiesparmodus für EtherTether und Shizuku auf Keine Einschränkungen, sonst kann das System sie beenden.</string>
     <string name="settings_unused_hint">Android kann die Berechtigungen von EtherTether entfernen, wenn die App einige Monate nicht geöffnet wird, und dann funktioniert der automatische Start nicht mehr. Schalten Sie das für EtherTether aus.</string>
     <string name="settings_unused_open">Einstellung öffnen</string>
+    <string name="settings_battery_hint">Die Akku-Optimierung ist für EtherTether eingeschaltet. Auf manchen Telefonen beendet sie die App, während sie auf den Adapter oder auf Shizuku wartet. Wenn Bereit halten oder Nach Neustart starten nicht mehr funktioniert, schalten Sie sie für EtherTether aus.</string>
+    <string name="settings_battery_open">Akku-Optimierung öffnen</string>
     <string name="settings_open_app_settings">App-Einstellungen öffnen</string>
     <string name="settings_notifications">Benachrichtigungen</string>
     <string name="settings_alerts">Warnen, wenn Tethering endet</string>
@@ -192,12 +209,14 @@ Bildschirme: Start, Profile, Protokoll, Einstellungen, Info, Einführung, Benach
 
     <!-- Benachrichtigung, Kachel, Widget -->
     <string name="channel_ongoing">Tethering-Status</string>
-    <string name="channel_ongoing_description">Wird angezeigt, während das Ethernet-Tethering läuft oder auf den Adapter wartet, mit der Schaltfläche Beenden.</string>
+    <string name="channel_ongoing_description">Wird angezeigt, während das Ethernet-Tethering läuft, auf den Adapter oder auf Shizuku wartet, mit der Schaltfläche Beenden.</string>
     <string name="channel_alerts">Warnungen</string>
-    <string name="channel_alerts_description">Wenn der Adapter entfernt wird oder das Tethering außerhalb von EtherTether endet.</string>
+    <string name="channel_alerts_description">Wenn der Adapter entfernt wird, das Tethering außerhalb von EtherTether endet oder das Profil nach einem Neustart nicht bereitgehalten werden kann.</string>
     <string name="notification_on">Ethernet-Tethering ist an</string>
     <string name="notification_waiting">Warten auf den Adapter</string>
     <string name="notification_rearming">Wird erneut bereitgehalten</string>
+    <string name="notification_waiting_shizuku">Warten auf Shizuku</string>
+    <string name="notification_text_waiting_shizuku">Starten Sie Shizuku, falls es nicht von selbst startet. Tippen, um EtherTether zu öffnen.</string>
     <string name="notification_starting">Ethernet-Tethering wird gestartet</string>
     <string name="notification_stopping">Ethernet-Tethering wird beendet</string>
     <string name="notification_text_local">%1$s, %2$s, nur lokal</string>

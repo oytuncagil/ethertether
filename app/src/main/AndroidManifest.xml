@@ -33,6 +33,9 @@ No INTERNET permission: the app never talks to the network. The build fails if a
             <action android:name="android.intent.action.AUTO_REVOKE_PERMISSIONS" />
             <data android:scheme="package" />
         </intent>
+        <!-- The tethering module, whose version an exported log names (TETHERING_MODULES). -->
+        <package android:name="com.google.android.tethering" />
+        <package android:name="com.android.tethering" />
     </queries>
 
     <application
@@ -54,6 +57,10 @@ No INTERNET permission: the app never talks to the network. The build fails if a
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- A long press on the Quick Settings tile opens the app. -->
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
             </intent-filter>
         </activity>
 
@@ -96,6 +103,7 @@ No INTERNET permission: the app never talks to the network. The build fails if a
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
 

@@ -48,7 +48,14 @@ Rehberli Shizuku kurulumu ve Shizuku hazırlık mesajları.
     <string name="setup_grant_body">Buraya dönün ve “Erişim ver” düğmesine dokunun. Shizuku, EtherTether\'e izin vermenizi ister.</string>
     <string name="setup_reboot_title">Her yeniden başlatmadan sonra</string>
     <string name="setup_reboot_body">Telefon yeniden başladığında Shizuku durur. Shizuku\'yu açın ve tekrar Başlat\'a dokunun; yeniden eşleştirme gerekmez.</string>
-    <string name="setup_no_browser">Sayfayı açabilen bir uygulama yok. Adres: shizuku.rikka.app/download.</string>
     <string name="setup_no_settings">Geliştirici seçenekleri açılamadı. Ayarlar\'da Sistem bölümünden açın.</string>
+    <string name="launch_no_browser">Sayfayı açabilen bir uygulama yok. Adres: %1$s.</string>
+    <string name="launch_no_shizuku">Shizuku açılamadı. Uygulama listesinden açın.</string>
+    <string name="launch_no_app_settings">Uygulamanın ayarlar sayfası açılamadı. Ayarlar\'da Uygulamalar, EtherTether bölümünden açın.</string>
+    <string name="launch_no_tether_settings">Paylaşım ayarları açılamadı. Çoğu telefonda Ayarlar\'da Ağ veya Bağlantılar altında bulunur.</string>
+    <string name="launch_no_unused_settings">Kullanılmayan uygulamalar ayarı açılamadı. Ayarlar\'da Uygulamalar, EtherTether bölümünden açın.</string>
+    <string name="launch_no_battery_settings">Pil optimizasyonu ayarları açılamadı. Ayarlar\'da Uygulamalar, EtherTether, Pil bölümünden açın.</string>
+    <string name="launch_no_notification_settings">Bildirim ayarları açılamadı. Ayarlar\'da Uygulamalar, EtherTether, Bildirimler bölümünden açın.</string>
+    <string name="launch_no_share">Günlüğü alabilen bir uygulama yok. Bunun yerine Kopyala\'yı kullanın.</string>
     <string name="action_back">Geri</string>
 </resources>

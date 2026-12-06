@@ -52,6 +52,7 @@ object Notifications {
         val title = context.getString(ongoingTitle(state))
         val serving = state.status?.serving
         val text = when {
+            state.waitingForShizuku || state.waitingToResume -> context.getString(R.string.notification_text_waiting_shizuku)
             serving != null -> context.getString(
                 if (serving.second == ServingScope.LOCAL) R.string.notification_text_local else R.string.notification_text_shared,
                 profileName.orEmpty(),
@@ -87,6 +88,10 @@ object Notifications {
             WatchdogEvent.ADAPTER_REMOVED -> R.string.alert_adapter_removed to R.string.alert_adapter_removed_text
             WatchdogEvent.STOPPED_OUTSIDE -> R.string.alert_stopped_outside to R.string.alert_stopped_outside_text
             WatchdogEvent.REARM_FAILED -> R.string.alert_rearm_failed to R.string.alert_rearm_failed_text
+            WatchdogEvent.SHIZUKU_NOT_STARTED -> R.string.alert_shizuku_not_started to R.string.alert_shizuku_not_started_text
+            WatchdogEvent.STOPPED_WITHOUT_SHIZUKU -> R.string.alert_stopped_outside to R.string.alert_stopped_without_shizuku_text
+            WatchdogEvent.DATA_SAVER -> R.string.alert_data_saver to R.string.alert_data_saver_text
+            WatchdogEvent.STOP_PENDING -> R.string.alert_stop_pending to R.string.alert_stop_pending_text
         }
         val notification = NotificationCompat.Builder(context, CHANNEL_ALERTS)
             .setSmallIcon(R.drawable.ic_notification)
@@ -116,6 +121,7 @@ object Notifications {
         state.operation == Operation.STOPPING -> R.string.notification_stopping
         state.serving -> R.string.notification_on
         state.rearming -> R.string.notification_rearming
+        state.waitingForShizuku || state.waitingToResume -> R.string.notification_waiting_shizuku
         else -> R.string.notification_waiting
     }
 
