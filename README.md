@@ -18,7 +18,7 @@ Start and stop from the app, the notification, a Quick Settings tile or a home-s
 
 Stop returns everything to normal. EtherTether changes nothing beyond the tethering request: no routes, no DNS, no Wi-Fi or mobile data settings, no firewall rules.
 
-Version 1.1.0, tested on a POCO F7 (Android 16, HyperOS 3) with a USB-C Ethernet adapter. If you try it on another phone or adapter, please [send a compatibility report](https://github.com/oytuncagil/ethertether/issues/new?template=compatibility.yml) either way; working setups go into [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+Version 1.0.0, tested on a POCO F7 (Android 16, HyperOS 3) with a USB-C Ethernet adapter. If you try it on another phone or adapter, please [send a compatibility report](https://github.com/oytuncagil/ethertether/issues/new?template=compatibility.yml) either way; working setups go into [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ## How it works
 
