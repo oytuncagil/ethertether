@@ -217,6 +217,7 @@ Screens: home, profiles, log, settings, about, onboarding, notification, tile, w
     <string name="notification_rearming">Arming again</string>
     <string name="notification_waiting_shizuku">Waiting for Shizuku</string>
     <string name="notification_text_waiting_shizuku">Start Shizuku if it does not start by itself. Tap to open EtherTether.</string>
+    <string name="notification_text_stop_pending">The stop is sent when Shizuku runs again. Tap to open EtherTether.</string>
     <string name="notification_starting">Starting Ethernet tethering</string>
     <string name="notification_stopping">Stopping Ethernet tethering</string>
     <string name="notification_text_local">%1$s, %2$s, local only</string>

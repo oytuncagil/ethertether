@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -543,6 +544,7 @@ class TetherControllerTest {
         val waiting = controller.state.value
         assertTrue(waiting.stopPending && waiting.statusUnknown)
         assertFalse("nothing is armed any more", waiting.active)
+        assertTrue("the service stays, so the app is still there to send it", waiting.keepsService)
         assertEquals("the user is told, also with stop alerts off", listOf(WatchdogEvent.STOP_PENDING), alerts)
         assertEquals(0, engine.stops)
         engine.unavailable = null
@@ -552,7 +554,25 @@ class TetherControllerTest {
         assertEquals("the stop is sent now", 1, engine.stops)
         val after = controller.state.value
         assertFalse(after.stopPending || after.statusUnknown || after.serving || after.armed)
+        assertFalse("nothing keeps the service any more", after.keepsService)
         assertEquals(1, engine.started.size)
+    }
+
+    @Test
+    fun aStopWhileShizukuIsAwayNeverLetsTheServiceEndBeforeItIsSent() = runTest {
+        val controller = controller(Settings(loaded = true, alertOnExternalStop = false))
+        controller.start()
+        runCurrent()
+        readiness = EngineReadiness.ShizukuNotRunning
+        controller.onShizukuLost()
+        engine.unavailable = EngineUnavailable(UnavailableReason.BIND_FAILED, "binder haven't been received")
+        // Every state the service could render, in order, from the moment the user stops.
+        val seen = mutableListOf<TetherState>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { controller.state.collect { seen += it } }
+        controller.stop()
+        runCurrent()
+        assertTrue("the stop is pending", seen.last().stopPending)
+        assertTrue("no state in between lets the service stop: $seen", seen.all { it.keepsService })
     }
 
     @Test

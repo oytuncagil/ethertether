@@ -217,6 +217,7 @@ Bildschirme: Start, Profile, Protokoll, Einstellungen, Info, Einführung, Benach
     <string name="notification_rearming">Wird erneut bereitgehalten</string>
     <string name="notification_waiting_shizuku">Warten auf Shizuku</string>
     <string name="notification_text_waiting_shizuku">Starten Sie Shizuku, falls es nicht von selbst startet. Tippen, um EtherTether zu öffnen.</string>
+    <string name="notification_text_stop_pending">Das Beenden wird gesendet, sobald Shizuku wieder läuft. Tippen, um EtherTether zu öffnen.</string>
     <string name="notification_starting">Ethernet-Tethering wird gestartet</string>
     <string name="notification_stopping">Ethernet-Tethering wird beendet</string>
     <string name="notification_text_local">%1$s, %2$s, nur lokal</string>

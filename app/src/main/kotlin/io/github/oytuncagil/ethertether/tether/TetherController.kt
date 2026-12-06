@@ -205,17 +205,19 @@ class TetherController(
         mutex.withLock {
             mutableState.update { it.copy(armed = false, resumeProfileId = null, stopPending = false, operation = Operation.STOPPING) }
             var report: EngineReport? = null
+            var pending = false
             try {
                 report = call { engine.stop() }
+                // Shizuku is away: Android's tethering, serving or waiting, goes on. The stop is
+                // kept for Shizuku's return, and the service stays to send it.
+                pending = report == null && state.value.statusUnknown
             } finally {
-                mutableState.update { it.copy(operation = null, lastReport = report ?: it.lastReport) }
+                // One step, so the service never sees a moment with nothing to keep it running.
+                mutableState.update { it.copy(operation = null, lastReport = report ?: it.lastReport, stopPending = pending) }
             }
             log.info(TAG, "stop: ${report?.outcome ?: "engine unavailable"}")
-            if (report == null && state.value.statusUnknown) {
-                // Shizuku is away: Android's tethering, serving or waiting, goes on. Kept for its
-                // return, and the user is told, since the notification and Stop button now go.
+            if (pending) {
                 log.warn(TAG, "stop: Shizuku is away; the stop is sent when it runs again")
-                mutableState.update { it.copy(stopPending = true) }
                 alerts.show(WatchdogEvent.STOP_PENDING, state.value.profileId)
             }
             readStatus(clearError = false)

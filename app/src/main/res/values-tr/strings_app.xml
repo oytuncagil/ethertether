@@ -217,6 +217,7 @@ Aşama 3 ekranları: ana ekran, profiller, günlük, ayarlar, hakkında, tanıt�
     <string name="notification_rearming">Yeniden hazırlanıyor</string>
     <string name="notification_waiting_shizuku">Shizuku bekleniyor</string>
     <string name="notification_text_waiting_shizuku">Kendiliğinden başlamazsa Shizuku\'yu başlatın. EtherTether\'i açmak için dokunun.</string>
+    <string name="notification_text_stop_pending">Durdurma isteği Shizuku yeniden çalışınca gönderilir. EtherTether\'i açmak için dokunun.</string>
     <string name="notification_starting">Ethernet paylaşımı başlatılıyor</string>
     <string name="notification_stopping">Ethernet paylaşımı durduruluyor</string>
     <string name="notification_text_local">%1$s, %2$s, yalnızca yerel</string>

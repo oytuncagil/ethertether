@@ -54,6 +54,20 @@ class SurfacesTest {
         assertEquals(R.string.notification_waiting_shizuku, Notifications.ongoingTitle(TetherState(waitingForShizuku = true)))
         val resume = TetherState(statusUnknown = true, resumeProfileId = "preset-car")
         assertEquals(R.string.notification_waiting_shizuku, Notifications.ongoingTitle(resume))
+        assertEquals(R.string.notification_waiting_shizuku, Notifications.ongoingTitle(TetherState(statusUnknown = true, stopPending = true)))
+    }
+
+    @Test
+    fun whileAStopWaitsForShizukuTheNotificationSaysSoWithoutASecondStop() {
+        Notifications.createChannels(context)
+        val state = TetherState(statusUnknown = true, stopPending = true)
+        assertFalse("nothing is armed", state.active)
+        assertTrue("the service stays to send the stop", state.keepsService)
+        val notification = Notifications.ongoing(context, state, "Car")
+        assertEquals("Waiting for Shizuku", notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals("The stop is sent when Shizuku runs again. Tap to open EtherTether.", notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+        assertTrue("a second Stop could not reach Android either", notification.actions.isNullOrEmpty())
+        assertFalse("without a pending stop only active keeps the service", TetherState(statusUnknown = true).keepsService)
     }
 
     @Test
