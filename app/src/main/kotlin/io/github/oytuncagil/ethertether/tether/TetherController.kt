@@ -40,9 +40,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Keeps the foreground service running while tethering is active. */
+/** Keeps the foreground service running while it is needed ([TetherState.keepsService]). */
 fun interface ForegroundControl {
-    /** Starts the foreground service if it is not running; it stops itself when tethering is inactive. */
+    /** Starts the foreground service if it is not running; it stops itself when nothing needs it. */
     fun ensureRunning()
 }
 
@@ -203,17 +203,24 @@ class TetherController(
             it.cancel()
         }
         mutex.withLock {
+            val before = state.value
             mutableState.update { it.copy(armed = false, resumeProfileId = null, stopPending = false, operation = Operation.STOPPING) }
             var report: EngineReport? = null
             var pending = false
             try {
                 report = call { engine.stop() }
+                if (report == null && before.statusUnknown && refreshReadiness() == EngineReadiness.Ready) {
+                    // Shizuku has just come back and may still be bringing the engine up: once more.
+                    report = call { engine.stop() }
+                }
                 // Shizuku is away: Android's tethering, serving or waiting, goes on. The stop is
-                // kept for Shizuku's return, and the service stays to send it.
-                pending = report == null && state.value.statusUnknown
+                // kept for Shizuku's return, and the service stays to send it. With Shizuku
+                // running, a failed stop is not kept: the state read next shows what still runs.
+                val request = before.serving || before.armed || before.rearming || before.resumeProfileId != null || before.statusUnknown
+                pending = report == null && request && refreshReadiness() != EngineReadiness.Ready
             } finally {
                 // One step, so the service never sees a moment with nothing to keep it running.
-                mutableState.update { it.copy(operation = null, lastReport = report ?: it.lastReport, stopPending = pending) }
+                mutableState.update { it.withPendingStop(pending).copy(operation = null, lastReport = report ?: it.lastReport) }
             }
             log.info(TAG, "stop: ${report?.outcome ?: "engine unavailable"}")
             if (pending) {
@@ -238,7 +245,8 @@ class TetherController(
      */
     suspend fun onShizukuBack() {
         if (refreshReadiness() != EngineReadiness.Ready) return
-        if (state.value.stopPending) sendPendingStop()
+        // Under the lock, so a stop that is just deciding to wait for Shizuku is sent too.
+        sendPendingStop()
         val resumeId = state.value.resumeProfileId ?: return readStatus(clearError = true)
         val profile = profiles.stored().find(resumeId)
         mutex.withLock {
@@ -259,14 +267,33 @@ class TetherController(
         readStatus(clearError = true)
     }
 
-    /** Sends the stop the user asked for while Shizuku was away, unless a start or stop came since. */
+    /**
+     * Sends the stop the user asked for while Shizuku was away, unless a start or stop came since.
+     * It is kept only when Shizuku is away again; with Shizuku running, a stop that still fails is
+     * dropped, and the state read next shows what still runs.
+     */
     private suspend fun sendPendingStop() = mutex.withLock {
         if (!state.value.stopPending) return@withLock
         log.info(TAG, "Shizuku back: sending the stop asked while it was away")
-        val report = call { engine.stop() }
+        var report = call { engine.stop() }
+        if (report == null && refreshReadiness() == EngineReadiness.Ready) {
+            // A Shizuku that just started may still be bringing the engine up: once more.
+            report = call { engine.stop() }
+        }
         log.info(TAG, "stop: ${report?.outcome ?: "engine unavailable"}")
-        // Kept when Shizuku stopped again at once.
-        mutableState.update { it.copy(stopPending = report == null && it.statusUnknown, lastReport = report ?: it.lastReport) }
+        val keep = report == null && refreshReadiness() != EngineReadiness.Ready
+        if (report == null && !keep) log.warn(TAG, "Shizuku back: the stop asked while it was away failed; it is not kept")
+        mutableState.update { it.withPendingStop(keep).copy(lastReport = report ?: it.lastReport) }
+    }
+
+    /**
+     * This state with a stop that waits for Shizuku when [pending], or without one. A waiting stop
+     * makes the state unknown, as Shizuku is away, so Android's broadcast can still end it.
+     */
+    private fun TetherState.withPendingStop(pending: Boolean): TetherState = when {
+        !pending -> copy(stopPending = false)
+        statusUnknown -> copy(stopPending = true)
+        else -> copy(stopPending = true, statusUnknown = true, status = null, systemServing = system?.ethernetServing(lastInterface))
     }
 
     /**

@@ -64,6 +64,9 @@ class FakeEngine : EngineApi {
 
     /** How many of the next status reads fail, like a read while the engine comes up. */
     var statusFailures = 0
+
+    /** How many of the next stops fail, like a stop while the engine comes up. */
+    var stopFailures = 0
     var watching = false
     private val pushes = MutableSharedFlow<EngineStatus>(replay = 1, extraBufferCapacity = 16)
     var current: EngineStatus = idleStatus()
@@ -99,6 +102,10 @@ class FakeEngine : EngineApi {
 
     override suspend fun stop(): EngineReport {
         unavailable?.let { throw it }
+        if (stopFailures > 0) {
+            stopFailures--
+            throw EngineUnavailable(UnavailableReason.BIND_TIMEOUT)
+        }
         stops++
         push(if (adapterPresent) idleStatus() else noAdapterStatus())
         return EngineReport(Outcome.Stopped)
