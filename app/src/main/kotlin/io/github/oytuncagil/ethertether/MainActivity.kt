@@ -75,6 +75,9 @@ class MainActivity : ComponentActivity(), Platform {
         app.controller.refreshReadiness()
         // The adapter may have changed while the app was away.
         app.appScope.launch { app.controller.refreshAdapter() }
+        // Android may have ended the service with the app while tethering stayed armed or a stop
+        // waited; an app in front may start it again, so the notification comes back.
+        if (app.controller.state.value.startsService) app.ensureServiceRunning()
     }
 
     override fun openUrl(url: String) = launch(Intent(Intent.ACTION_VIEW, url.toUri()), getString(R.string.launch_no_browser, url))

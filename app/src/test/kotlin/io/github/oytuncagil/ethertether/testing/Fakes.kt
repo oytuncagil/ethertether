@@ -75,8 +75,8 @@ class FakeEngine : EngineApi {
     var beforeStatus: (() -> Unit)? = null
     var watching = false
     private val pushes = MutableSharedFlow<EngineStatus>(replay = 1, extraBufferCapacity = 16)
+    /** What [status] reads; set it directly for a state the engine had before this app process. */
     var current: EngineStatus = idleStatus()
-        private set
 
     override val statusUpdates: SharedFlow<EngineStatus> = pushes
 

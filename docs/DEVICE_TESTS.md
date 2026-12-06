@@ -155,7 +155,7 @@ Turn on Settings, Developer, **Developer switch** and open **the debug screen**.
 
 ### H8 Quick Settings tile
 
-1. Add the tile "Ethernet tethering" to Quick Settings and tap it. Expected: the tile lights up, its subtitle shows the profile, and the notification appears. If the app opens instead, Android refused the start from the tile (the log says "foreground service not allowed from the tile"). Every tap is logged as "tile: tap" and "service: command: toggle".
+1. Add the tile "Ethernet tethering" to Quick Settings and tap it. Expected: the tile lights up, its subtitle shows the profile, and the notification appears. If the app opens instead, Android refused the start from the tile (the log says "foreground service not allowed from the tile"). Every tap is logged as "tile: tap" and "service: command: start" (or "stop" when the tile showed on).
 2. Tap again: off.
 3. Stop Shizuku and tap the tile: subtitle "Shizuku needed", and the app opens.
 4. If a start ever shows "Starting" for long: **Stop** works while starting, and the start ends with a message after 45 seconds at most.
@@ -168,7 +168,8 @@ Turn on Settings, Developer, **Developer switch** and open **the debug screen**.
 4. Start Shizuku and come back: the real state, and nothing is armed again. If step 3's stop was not seen before, the alert appears now and the log has "Shizuku back: ... stopped while Shizuku was away, not arming it again". **Stop** works if it is on.
 5. Again with **Keep armed** on: start, stop Shizuku, start it again without touching tethering. Expected: the usual notification again, the log has "Shizuku back: ... still serving, watching it again", and pulling and plugging the adapter arms again by itself.
 6. Start without the adapter ("Waiting for the adapter"), stop Shizuku, start it again. Expected: the log has "Shizuku back: ... was armed, arming again", and plugging the adapter in serves.
-7. Start with the adapter, stop Shizuku, then tap **Stop** in the "Waiting for Shizuku" notification (unlock when asked). Expected: the notification stays as "Waiting for Shizuku" with "The stop is sent when Shizuku runs again" and no Stop button, the alert "Ethernet tethering was not stopped" appears, the cable device still has its link, and home names Android's tethering settings. Start Shizuku: the log has "Shizuku back: sending the stop asked while it was away", tethering ends, and the notification ends.
+7. Start with the adapter, stop Shizuku, then tap **Stop** in the "Waiting for Shizuku" notification (unlock when asked). Expected: the notification stays as "Waiting for Shizuku" with "The stop is sent when Shizuku runs again" and no Stop button, the alert "Ethernet tethering was not stopped" appears, the cable device still has its link, and home names Android's tethering settings. Start Shizuku: the log has "Shizuku back: sending the stop asked while Shizuku was away", tethering ends, and the notification ends.
+8. Phones that end EtherTether while Shizuku is away (HyperOS with its default battery settings did) must give the same results. Shizuku starts EtherTether again when it starts, and is then normally ready at once, so the log lines of steps 4 to 7 start with "restore:" instead of "Shizuku back:", with "while EtherTether was not running" in place of "while Shizuku was away" (for example "restore: ... still serving, watching it again" or "restore: sending the stop asked while Shizuku was away"). The log also has "the previous app process ended at ..." and, on Android 15 and later, "this app process started for: a content provider (Shizuku starting the app)". "restore: ... waits for Shizuku" appears only when EtherTether was opened while Shizuku was still away; the "Shizuku back:" lines follow once it runs.
 
 ### H10 Home-screen widget
 
@@ -241,8 +242,11 @@ Turn on Settings, Developer, **Developer switch** and open **the debug screen**.
 
 1. **Keep armed** on, start without the adapter ("Waiting for the adapter").
 2. Swipe EtherTether away, then **Force stop** it in the phone's app settings.
-3. Open it. Expected within ten seconds: "Waiting for the adapter" again with the notification; plugging in the adapter gives "On".
+3. Open it. Expected: "Waiting for the adapter" again with the notification; plugging in the adapter gives "On". The log has "the previous app process ended at ...: ended by the user (force stop or swipe)".
 4. **Stop**, force stop again, open: "Off", nothing starts.
+5. **Keep armed** off. Start with the adapter, stop Shizuku, force stop EtherTether, pull the adapter, then start Shizuku without opening EtherTether. Expected: Shizuku starts EtherTether by itself; nothing starts; the alert "Ethernet tethering stopped" says that Shizuku or EtherTether was not running; the log has a line with "stopped while" and "not arming it again".
+6. Start with the adapter, stop Shizuku, force stop EtherTether, start Shizuku without touching tethering. Expected: the usual notification is back without opening the app, and the log has "... still serving, watching it again".
+7. On a phone that ends EtherTether by itself while tethering runs (the log then has "the previous app process ended at ..."), tap **Stop** on the widget, which still shows "On". Expected: tethering stops and nothing starts; if tethering had already ended, the alert "Ethernet tethering stopped" appears instead. (A force stop cancels the widget's buttons until it is drawn again, so it cannot stand in for this.)
 
 ### R3 Rotation and changes while open
 
@@ -261,7 +265,7 @@ Turn on Settings, Developer, **Developer switch** and open **the debug screen**.
 ### R6 Airplane mode, battery saver, Data Saver
 
 1. While "On" (local only), turn on airplane mode: still "On", the cable device still reaches the phone. If Wi-Fi goes off with it, Shizuku (wireless debugging) stops too; EtherTether then shows the Shizuku-away state of H9 step 2 ("On" from Android's broadcast, or "Unknown").
-2. Battery saver on: still "On"; with keep armed, pulling and plugging the adapter brings it back.
+2. Battery saver on: still "On"; with keep armed, pulling and plugging the adapter brings it back. Ultra battery saver (HyperOS) may end EtherTether and Shizuku: when Shizuku starts again, EtherTether comes back by itself, as in R2 step 5 and 6; if only EtherTether was ended, its notification is gone until it is opened, which then shows the real state and reports tethering that stopped meanwhile instead of starting it again.
 3. Data Saver on: Android stops tethering and EtherTether reports "Data Saver ended tethering" (message and alert). Tap **Start** with Data Saver still on and note whether it serves (the Android source does not refuse it). Turn it off.
 
 ### R7 Security
@@ -300,7 +304,7 @@ The release build has another application ID than the debug build (no `.debug`),
 
 1. Install the new version over the previous one. Expected: Android offers **Update**, not a new app; profiles and settings are kept.
 2. **About** shows the new version; start and stop as in H1.
-3. Start a profile, then install the new version over it without opening EtherTether afterwards. Expected (from 1.1 on): the notification comes back by itself within seconds, and the log has "updated while armed, restoring" and "restore: ... still serving, watching it again".
+3. Start a profile, then install the new version over it without opening EtherTether afterwards. Expected (from 1.1 on): the notification comes back by itself within seconds, and the log has "updated while armed, restoring" and "... still serving, watching it again" (after "restore:", or after "Shizuku back:" when Shizuku's connection came a moment after the app started).
 
 ### V4 Obtainium
 

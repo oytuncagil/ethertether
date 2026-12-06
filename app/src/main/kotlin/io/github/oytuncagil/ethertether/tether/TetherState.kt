@@ -54,9 +54,12 @@ enum class WatchdogEvent {
  * @property statusUnknown true after Shizuku stopped while tethering ran or was armed: Android may
  *   still serve, but EtherTether can neither see nor stop it until Shizuku runs again, or until
  *   Android's broadcast reports that the serving interface has stopped
- * @property resumeProfileId the profile that was armed when Shizuku stopped; it is watched or armed
- *   again when Shizuku runs again, unless the user starts or stops before that or it stopped
- *   serving in the meantime
+ * @property resumeProfileId the profile that was armed when Shizuku stopped, or when Android ended
+ *   the app; it is watched or armed again when Shizuku runs again, unless the user starts or stops
+ *   before that or it stopped serving in the meantime
+ * @property resumeServed while [resumeProfileId] is set: true when it served when Shizuku stopped,
+ *   or Android's broadcast showed it serving later. If it no longer serves when Shizuku returns,
+ *   it stopped in the meantime and is not armed again
  * @property waitingForShizuku true while start after restart waits for Shizuku
  * @property stopPending true when the user stopped while Shizuku was away: the stop could not
  *   reach Android and is sent when Shizuku runs again
@@ -76,6 +79,7 @@ data class TetherState(
     val rearming: Boolean = false,
     val statusUnknown: Boolean = false,
     val resumeProfileId: String? = null,
+    val resumeServed: Boolean = false,
     val waitingForShizuku: Boolean = false,
     val stopPending: Boolean = false,
     val systemServing: Pair<String, ServingScope>? = null,
@@ -96,6 +100,13 @@ data class TetherState(
      * waits for Shizuku, so the app is still there to send it.
      */
     val keepsService: Boolean get() = active || stopPending
+
+    /**
+     * True when EtherTether's own work needs the service: armed, re-arming, an operation, a
+     * profile waiting for Shizuku, or a stop waiting to be sent. Tethering started elsewhere
+     * keeps a running service ([keepsService]) but is no reason to start one.
+     */
+    val startsService: Boolean get() = armed || rearming || operation != null || resumeProfileId != null || stopPending
 
     /** True while Shizuku is away and the profile that was armed waits for it. */
     val waitingToResume: Boolean get() = statusUnknown && resumeProfileId != null
