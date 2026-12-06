@@ -3,6 +3,7 @@
 
 package io.github.oytuncagil.ethertether.tether
 
+import io.github.oytuncagil.ethertether.R
 import io.github.oytuncagil.ethertether.backend.EngineReadiness
 import io.github.oytuncagil.ethertether.backend.EngineUnavailable
 import io.github.oytuncagil.ethertether.backend.UnavailableReason
@@ -634,6 +635,57 @@ class TetherControllerTest {
     }
 
     @Test
+    fun aPendingStopIsKeptWhenShizukuStopsAgainWhileItIsSent() = runTest {
+        val controller = controller(Settings(loaded = true, alertOnExternalStop = false))
+        stopWhileShizukuIsAway(controller)
+        engine.beforeStop = {
+            readiness = EngineReadiness.ShizukuNotRunning
+            throw EngineUnavailable(UnavailableReason.DIED, "binder died")
+        }
+        controller.onShizukuBack()
+        runCurrent()
+        val again = controller.state.value
+        assertEquals(0, engine.stops)
+        assertTrue("kept for the next return", again.stopPending && again.statusUnknown && again.keepsService)
+        engine.beforeStop = null
+        readiness = EngineReadiness.Ready
+        controller.onShizukuBack()
+        runCurrent()
+        assertEquals(1, engine.stops)
+        assertFalse(controller.state.value.keepsService)
+    }
+
+    @Test
+    fun aStopWhileKeepArmedWaitsToArmAgainWithoutShizukuIsNotUndone() = runTest {
+        val controller = controller(Settings(loaded = true, keepArmed = true, alertOnExternalStop = false))
+        controller.start()
+        runCurrent()
+        // The adapter is removed and Shizuku stops: keep armed waits before its next try.
+        readiness = EngineReadiness.ShizukuNotRunning
+        engine.push(noAdapterStatus())
+        runCurrent()
+        controller.onShizukuLost()
+        engine.unavailable = EngineUnavailable(UnavailableReason.BIND_FAILED, "binder haven't been received")
+        controller.stop()
+        runCurrent()
+        val waiting = controller.state.value
+        assertTrue(waiting.stopPending)
+        assertNull("the user's stop wins over the re-arm", waiting.resumeProfileId)
+        assertEquals(R.string.notification_waiting_shizuku, Notifications.ongoingTitle(waiting))
+        // A late report of the loss, while the re-arm still pauses, keeps the profile once more.
+        controller.onShizukuLost()
+        advanceTimeBy(30_000)
+        runCurrent()
+        engine.unavailable = null
+        readiness = EngineReadiness.Ready
+        controller.onShizukuBack()
+        runCurrent()
+        assertEquals(1, engine.stops)
+        assertEquals("not armed again", 1, engine.started.size)
+        assertFalse(controller.state.value.armed)
+    }
+
+    @Test
     fun aStopDuringWhichShizukuStopsIsKeptForItsReturn() = runTest {
         engine.adapterPresent = false
         val controller = controller(Settings(loaded = true, alertOnExternalStop = false))
@@ -647,6 +699,7 @@ class TetherControllerTest {
         runCurrent()
         val waiting = controller.state.value
         assertTrue(waiting.stopPending && waiting.statusUnknown && waiting.keepsService)
+        assertNull("the last status no longer holds", waiting.status)
         assertEquals(listOf(WatchdogEvent.STOP_PENDING), alerts)
         engine.unavailable = null
         readiness = EngineReadiness.Ready
@@ -1017,9 +1070,13 @@ class TetherControllerTest {
         val boot = async { controller.startAfterBoot(shizukuChanges, waitMs = 60_000) }
         runCurrent()
         assertTrue(controller.state.value.waitingForShizuku)
+        engine.unavailable = EngineUnavailable(UnavailableReason.BIND_FAILED, "binder haven't been received")
         controller.stop()
         runCurrent()
         assertTrue("Stop ends the wait at once", boot.isCompleted)
+        assertFalse("nothing was asked of Android, so no stop waits for Shizuku", controller.state.value.stopPending)
+        assertFalse(controller.state.value.keepsService)
+        engine.unavailable = null
         assertFalse("the notification ends at once", controller.state.value.waitingForShizuku)
         assertFalse(boot.await())
         assertFalse("the notification ends", controller.state.value.waitingForShizuku)

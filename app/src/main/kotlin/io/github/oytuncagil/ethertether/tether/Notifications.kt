@@ -125,8 +125,10 @@ object Notifications {
         state.operation == Operation.STARTING -> R.string.notification_starting
         state.operation == Operation.STOPPING -> R.string.notification_stopping
         state.serving -> R.string.notification_on
+        // A re-arm that a stop ended may still be in its pause; the stop waits for Shizuku.
+        state.stopPending -> R.string.notification_waiting_shizuku
         state.rearming -> R.string.notification_rearming
-        state.waitingForShizuku || state.waitingToResume || state.stopPending -> R.string.notification_waiting_shizuku
+        state.waitingForShizuku || state.waitingToResume -> R.string.notification_waiting_shizuku
         else -> R.string.notification_waiting
     }
 

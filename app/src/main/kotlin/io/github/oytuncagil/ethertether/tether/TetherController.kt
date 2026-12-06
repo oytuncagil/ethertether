@@ -220,7 +220,8 @@ class TetherController(
                 pending = report == null && request && refreshReadiness() != EngineReadiness.Ready
             } finally {
                 // One step, so the service never sees a moment with nothing to keep it running.
-                mutableState.update { it.withPendingStop(pending).copy(operation = null, lastReport = report ?: it.lastReport) }
+                // The user's stop wins, also over a re-arm that the loss of Shizuku kept meanwhile.
+                mutableState.update { it.withPendingStop(pending).copy(operation = null, lastReport = report ?: it.lastReport, resumeProfileId = null) }
             }
             log.info(TAG, "stop: ${report?.outcome ?: "engine unavailable"}")
             if (pending) {
@@ -283,7 +284,8 @@ class TetherController(
         log.info(TAG, "stop: ${report?.outcome ?: "engine unavailable"}")
         val keep = report == null && refreshReadiness() != EngineReadiness.Ready
         if (report == null && !keep) log.warn(TAG, "Shizuku back: the stop asked while it was away failed; it is not kept")
-        mutableState.update { it.withPendingStop(keep).copy(lastReport = report ?: it.lastReport) }
+        // The stop wins over a profile that a later loss of Shizuku kept for its return.
+        mutableState.update { it.withPendingStop(keep).copy(lastReport = report ?: it.lastReport, resumeProfileId = null) }
     }
 
     /**
