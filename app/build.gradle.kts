@@ -9,7 +9,7 @@ plugins {
 }
 
 // The one place for the version (CONTRIBUTING.md, "Versions"): a release tag vX.Y.Z must match it.
-val appVersion = "1.0.0"
+val appVersion = "1.1.0"
 
 /** versionCode = major * 10000 + minor * 100 + patch, so it grows with every release. */
 fun versionCodeOf(version: String): Int {
