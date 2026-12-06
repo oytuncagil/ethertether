@@ -9,6 +9,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-06
+
 ### Added
 
 - When Shizuku comes back after it stopped, or its permission is granted after it came back, a profile that was armed is watched again if Android still serves it, or its request is sent again if it still waited for the adapter. Until then the notification says "Waiting for Shizuku" and keeps EtherTether running, with Stop.
