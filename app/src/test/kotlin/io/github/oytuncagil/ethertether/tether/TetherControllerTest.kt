@@ -840,6 +840,50 @@ class TetherControllerTest {
     }
 
     @Test
+    fun aStopThatWaitsForShizukuStartsTheServiceWhenItDoesNotRun() = runTest {
+        val controller = controller(Settings(loaded = true, alertOnExternalStop = false))
+        // Tethering started elsewhere: home offers Stop, and no service runs.
+        engine.push(servingStatus())
+        runCurrent()
+        assertTrue(controller.state.value.serving)
+        assertEquals(0, foregroundStarts)
+        engine.beforeStop = {
+            readiness = EngineReadiness.ShizukuNotRunning
+            engine.unavailable = EngineUnavailable(UnavailableReason.DIED, "binder died")
+        }
+        controller.stop()
+        runCurrent()
+        assertTrue(controller.state.value.stopPending)
+        assertEquals("the service is started to keep the app until the stop is sent", 1, foregroundStarts)
+    }
+
+    @Test
+    fun aResumeThatAndroidReportsEndedWhileShizukuStopsAgainDoesNotWaitAgain() = runTest {
+        val controller = controller()
+        controller.start()
+        runCurrent()
+        readiness = EngineReadiness.ShizukuNotRunning
+        controller.onShizukuLost()
+        controller.onSystemTethering(SystemTethering(tethered = listOf("eth0"), sdkInt = 36))
+        readiness = EngineReadiness.Ready
+        // While the resume reads the status, Shizuku stops again and Android reports the end.
+        engine.beforeStatus = {
+            engine.beforeStatus = null
+            readiness = EngineReadiness.ShizukuNotRunning
+            engine.unavailable = EngineUnavailable(UnavailableReason.BIND_TIMEOUT)
+            controller.onShizukuLost()
+            controller.onSystemTethering(SystemTethering(sdkInt = 36))
+        }
+        controller.onShizukuBack()
+        runCurrent()
+        val state = controller.state.value
+        assertEquals(listOf(WatchdogEvent.STOPPED_WITHOUT_SHIZUKU), alerts)
+        assertNull("the end is not undone", state.resumeProfileId)
+        assertFalse(state.statusUnknown)
+        assertFalse(state.keepsService)
+    }
+
+    @Test
     fun aStopWhileShizukuIsAwayNeverLetsTheServiceEndBeforeItIsSent() = runTest {
         val controller = controller(Settings(loaded = true, alertOnExternalStop = false))
         controller.start()

@@ -70,6 +70,9 @@ class FakeEngine : EngineApi {
 
     /** Runs first in every stop, for example to lose Shizuku during it. */
     var beforeStop: (() -> Unit)? = null
+
+    /** Runs first in every status read, for example to lose Shizuku during it. */
+    var beforeStatus: (() -> Unit)? = null
     var watching = false
     private val pushes = MutableSharedFlow<EngineStatus>(replay = 1, extraBufferCapacity = 16)
     var current: EngineStatus = idleStatus()
@@ -116,6 +119,7 @@ class FakeEngine : EngineApi {
     }
 
     override suspend fun status(): EngineStatus {
+        beforeStatus?.invoke()
         unavailable?.let { throw it }
         if (statusFailures > 0) {
             statusFailures--

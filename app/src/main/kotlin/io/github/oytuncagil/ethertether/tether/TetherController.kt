@@ -245,6 +245,9 @@ class TetherController(
             if (ended) log.info(TAG, "stop: Android reports Ethernet tethering stopped")
             if (pending) {
                 log.warn(TAG, "stop: Shizuku is away; the stop is sent when it runs again")
+                // A Stop from home may find no service, for tethering started elsewhere: the app
+                // must stay to send it.
+                foreground.ensureRunning()
                 alerts.show(WatchdogEvent.STOP_PENDING, state.value.profileId)
             }
             readStatus(clearError = false)
@@ -279,8 +282,10 @@ class TetherController(
             }
             if (profile == null || refreshReadiness() == EngineReadiness.Ready) {
                 mutableState.update { it.copy(resumeProfileId = null) }
-            } else {
-                // Shizuku stopped again during the resume: the profile waits for its next return.
+            } else if (state.value.resumeProfileId == resumeId) {
+                // Shizuku stopped again during the resume: the profile waits for its next return,
+                // unless Android's broadcast reported the end of tethering meanwhile and so ended
+                // the wait (nothing else changes it while the lock is held).
                 markUnknown(resume = resumeId)
             }
         }
